@@ -78,6 +78,34 @@
             color: #4263eb;
         }
 
+    .event-google-calendar-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        width: fit-content;
+        max-width: 100%;
+        padding: 10px 14px;
+        margin-top: 18px;
+        color: #fff;
+        background: rgba(255,255,255,.13);
+        border: 1px solid rgba(255,255,255,.34);
+        border-radius: 9px;
+        font-size: 12px;
+        font-weight: 750;
+        text-decoration: none;
+        transition: background .2s ease, transform .2s ease;
+    }
+
+    .event-google-calendar-link:hover {
+        color: #fff;
+        background: rgba(255,255,255,.23);
+        transform: translateY(-1px);
+    }
+
+    .event-google-calendar-link i {
+        font-size: 15px;
+    }
+
     .event-detail-hero {
         display: grid;
         grid-template-columns: 1.12fr .88fr;
@@ -863,6 +891,17 @@
                 </span>
 
             </div>
+
+            <a asp-controller="Events"
+               asp-action="AddToGoogleCalendar"
+               asp-route-id="@e.Id"
+               class="event-google-calendar-link"
+               target="_blank"
+               rel="noopener noreferrer">
+                <i class="bi bi-calendar-plus-fill"></i>
+                Thêm vào Google Calendar
+                <i class="bi bi-box-arrow-up-right"></i>
+            </a>
 
         </div>
 
