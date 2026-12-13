@@ -547,9 +547,9 @@ public class GoogleCalendarSyncService : IGoogleCalendarSyncService
                     System.Globalization.CultureInfo.InvariantCulture),
                 timeZone = "UTC"
             },
-            extendedProperties = new
+            extendedProperties = new Dictionary<string, object>
             {
-                privateProperties = new Dictionary<string, string>
+                ["private"] = new Dictionary<string, string>
                 {
                     ["clubVolunteerEventId"] = eventItem.Id.ToString(),
                     ["source"] = "ClubVolunteerManagement"
