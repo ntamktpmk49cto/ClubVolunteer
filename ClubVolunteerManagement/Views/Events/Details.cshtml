@@ -954,17 +954,6 @@
 
             </div>
 
-            <a asp-controller="Events"
-               asp-action="AddToGoogleCalendar"
-               asp-route-id="@e.Id"
-               class="event-google-calendar-link"
-               target="_blank"
-               rel="noopener noreferrer">
-                <i class="bi bi-calendar-plus-fill"></i>
-                Thêm vào Google Calendar
-                <i class="bi bi-box-arrow-up-right"></i>
-            </a>
-
         </div>
 
         <div class="event-detail-hero-visual">
@@ -1483,54 +1472,63 @@
 
             </section>
 
-            <!-- GOOGLE CALENDAR CÁ NHÂN -->
+            <!-- GOOGLE CALENDAR ĐỒNG BỘ TỰ ĐỘNG -->
             <section class="event-google-calendar-card">
 
                 <h3>
                     <i class="bi bi-calendar2-check"></i>
-                    Lịch Google cá nhân
+                    Đồng bộ Google Calendar tự động
                 </h3>
 
                 <p>
-                    Thêm sự kiện này vào lịch Google của bạn.
-                    Khi ban tổ chức cập nhật hoặc hủy sự kiện,
-                    bản sao đã liên kết sẽ được cập nhật theo.
+                    Khi bạn kết nối Google Calendar và đăng ký được xác nhận,
+                    sự kiện sẽ tự động xuất hiện trong lịch cá nhân.
+                    Bạn không cần bấm nút thêm sự kiện thủ công.
                 </p>
 
                 <div class="event-google-calendar-actions">
 
                     @if (User.Identity?.IsAuthenticated == true)
                     {
-                        @if (e.Status != EventStatus.Cancelled)
+                        @if (e.Status == EventStatus.Cancelled)
                         {
-                            <form asp-controller="GoogleCalendar"
-                                  asp-action="AddEvent"
-                                  method="post"
-                                  class="m-0">
-
-                                @Html.AntiForgeryToken()
-
-                                <input type="hidden"
-                                       name="eventId"
-                                       value="@e.Id" />
-
-                                <button type="submit"
-                                        class="btn btn-primary w-100">
-
-                                    <i class="bi bi-calendar-plus"></i>
-                                    Thêm vào Google Calendar của tôi
-
-                                </button>
-
-                            </form>
+                            <div class="event-registration-message neutral">
+                                <i class="bi bi-info-circle me-1"></i>
+                                Sự kiện đã bị hủy và sẽ không được giữ trong lịch cá nhân.
+                            </div>
+                        }
+                        else if (Model.MyRegistrationStatus == RegistrationStatus.Confirmed ||
+                                 Model.MyRegistrationStatus == RegistrationStatus.Attended)
+                        {
+                            <div class="event-registration-message success">
+                                <i class="bi bi-check-circle me-1"></i>
+                                Bạn đã được xác nhận tham gia. Nếu đã kết nối Google Calendar,
+                                sự kiện sẽ được tự động thêm hoặc cập nhật trong lịch cá nhân.
+                            </div>
+                        }
+                        else if (Model.MyRegistrationStatus == RegistrationStatus.Waitlisted)
+                        {
+                            <div class="event-registration-message neutral">
+                                <i class="bi bi-hourglass-split me-1"></i>
+                                Bạn đang ở danh sách chờ. Sự kiện sẽ tự động được thêm vào lịch
+                                khi lượt đăng ký của bạn được xác nhận.
+                            </div>
                         }
                         else
                         {
                             <div class="event-registration-message neutral">
                                 <i class="bi bi-info-circle me-1"></i>
-                                Sự kiện đã bị hủy, không thể thêm vào lịch.
+                                Hãy đăng ký tham gia sự kiện. Khi đăng ký được xác nhận,
+                                hệ thống sẽ tự thêm sự kiện vào Google Calendar nếu bạn đã kết nối.
                             </div>
                         }
+
+                        <a asp-controller="GoogleCalendar"
+                           asp-action="Index"
+                           class="event-google-calendar-manage">
+                            <i class="bi bi-gear me-1"></i>
+                            Quản lý kết nối Google Calendar
+                        </a>
                     }
                     else
                     {
@@ -1538,21 +1536,10 @@
                            asp-page="/Account/Login"
                            asp-route-returnUrl="@returnUrl"
                            class="btn btn-primary">
-
                             <i class="bi bi-box-arrow-in-right"></i>
-                            Đăng nhập để kết nối Google
-
+                            Đăng nhập để đăng ký và kết nối Google
                         </a>
                     }
-
-                    <a asp-controller="GoogleCalendar"
-                       asp-action="Index"
-                       class="event-google-calendar-manage">
-
-                        <i class="bi bi-gear me-1"></i>
-                        Quản lý kết nối Google Calendar
-
-                    </a>
 
                 </div>
 
