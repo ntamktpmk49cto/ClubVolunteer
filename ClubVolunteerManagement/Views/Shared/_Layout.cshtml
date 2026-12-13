@@ -12,7 +12,8 @@
         currentController == "ClubMembers" ||
         currentController == "VolunteerHours" ||
         currentController == "Certificates" ||
-        currentController == "EventRegistrations";
+        currentController == "EventRegistrations" ||
+        currentController == "GoogleCalendar";
 }
 
 <!DOCTYPE html>
@@ -171,6 +172,16 @@
 
                                             <i class="bi bi-clock-history me-2"></i>
                                             Hồ sơ tình nguyện
+                                        </a>
+                                    </li>
+
+                                    <li>
+                                        <a class="dropdown-item"
+                                           asp-controller="GoogleCalendar"
+                                           asp-action="Index">
+
+                                            <i class="bi bi-calendar2-check me-2"></i>
+                                            Google Calendar cá nhân
                                         </a>
                                     </li>
 

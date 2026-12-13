@@ -20,6 +20,7 @@ QuestPDF.Settings.License = LicenseType.Community;
 // 1. Cấu hình ASP.NET Core MVC.
 builder.Services.AddControllersWithViews();
 builder.Services.AddScoped<EventRegistrationService>();
+builder.Services.AddScoped<IGoogleCalendarSyncService, GoogleCalendarSyncService>();
 
 // Dịch vụ tạo giấy chứng nhận PDF.
 builder.Services.AddScoped<CertificatePdfService>();
