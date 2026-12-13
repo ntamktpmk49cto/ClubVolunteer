@@ -320,8 +320,7 @@ public class EventsController : Controller
     }
 
     // GET: /Events/AddToGoogleCalendar/5
-    // Tạo liên kết Google Calendar với thông tin sự kiện đã điền sẵn.
-    // Người dùng xem lại và tự lưu sự kiện vào lịch cá nhân.
+    // Mở Google Calendar với thông tin sự kiện được điền sẵn.
     [AllowAnonymous]
     [HttpGet]
     public async Task<IActionResult> AddToGoogleCalendar(int id)
@@ -334,6 +333,7 @@ public class EventsController : Controller
         if (eventItem == null)
             return NotFound();
 
+        // Kiểm tra quyền truy cập giống trang chi tiết sự kiện.
         bool canManage =
             User.Identity?.IsAuthenticated == true &&
             await CanManageAsync(eventItem.ClubId);
@@ -343,52 +343,56 @@ public class EventsController : Controller
             eventItem.Status == EventStatus.InProgress ||
             eventItem.Status == EventStatus.Completed;
 
-        // Giữ cùng quy tắc truy cập như trang chi tiết sự kiện.
         if (!isPublic && !canManage)
             return NotFound();
 
-        // Dữ liệu trong database được lưu theo UTC.
-        // Google Calendar nhận thời gian ISO 8601; dùng Z để biểu diễn UTC.
-        var startUtc = DateTime.SpecifyKind(
+        // Không cho thêm sự kiện đã bị hủy vào Google Calendar.
+        if (eventItem.Status == EventStatus.Cancelled)
+            return BadRequest("Sự kiện đã bị hủy.");
+
+        // Database lưu UTC. Chuyển sang giờ Việt Nam UTC+7.
+        // URL dùng giờ địa phương cùng múi giờ Asia/Ho_Chi_Minh.
+        var startVietnam = DateTime.SpecifyKind(
             eventItem.StartAtUtc,
-            DateTimeKind.Utc);
+            DateTimeKind.Utc
+        ).AddHours(7);
 
-        var endUtc = DateTime.SpecifyKind(
+        var endVietnam = DateTime.SpecifyKind(
             eventItem.EndAtUtc,
-            DateTimeKind.Utc);
+            DateTimeKind.Utc
+        ).AddHours(7);
 
-        var dateRange =
-            startUtc.ToString(
-                "yyyyMMdd'T'HHmmss'Z'",
-                System.Globalization.CultureInfo.InvariantCulture)
-            + "/"
-            + endUtc.ToString(
-                "yyyyMMdd'T'HHmmss'Z'",
-                System.Globalization.CultureInfo.InvariantCulture);
+        var start = startVietnam.ToString(
+            "yyyyMMdd'T'HHmmss",
+            System.Globalization.CultureInfo.InvariantCulture
+        );
 
-        var descriptionParts = new List<string>();
+        var end = endVietnam.ToString(
+            "yyyyMMdd'T'HHmmss",
+            System.Globalization.CultureInfo.InvariantCulture
+        );
 
-        if (!string.IsNullOrWhiteSpace(eventItem.Description))
-            descriptionParts.Add(eventItem.Description.Trim());
+        var dates = $"{start}/{end}";
+        var clubName = eventItem.Club?.Name ?? "Câu lạc bộ";
+        var title = $"{eventItem.Title} - {clubName}";
 
-        descriptionParts.Add(
-            $"Đơn vị tổ chức: {eventItem.Club.Name}");
-
-        descriptionParts.Add(
-            "Được tạo từ hệ thống quản lý câu lạc bộ và hoạt động tình nguyện.");
-
-        var eventTitle =
-            $"{eventItem.Title} - {eventItem.Club.Name}";
+        var description = string.Join(
+            "\n\n",
+            new[]
+            {
+                eventItem.Description?.Trim(),
+                $"Câu lạc bộ tổ chức: {clubName}",
+                "Được tạo từ hệ thống quản lý câu lạc bộ và hoạt động tình nguyện."
+            }.Where(x => !string.IsNullOrWhiteSpace(x))
+        );
 
         var calendarUrl =
             "https://calendar.google.com/calendar/render"
             + "?action=TEMPLATE"
-            + "&text=" + Uri.EscapeDataString(eventTitle)
-            + "&dates=" + Uri.EscapeDataString(dateRange)
-            + "&stz=Asia%2FHo_Chi_Minh"
-            + "&etz=Asia%2FHo_Chi_Minh"
-            + "&details=" + Uri.EscapeDataString(
-                string.Join("\n\n", descriptionParts))
+            + "&text=" + Uri.EscapeDataString(title)
+            + "&dates=" + Uri.EscapeDataString(dates)
+            + "&ctz=" + Uri.EscapeDataString("Asia/Ho_Chi_Minh")
+            + "&details=" + Uri.EscapeDataString(description)
             + "&location=" + Uri.EscapeDataString(eventItem.Location);
 
         return Redirect(calendarUrl);
