@@ -241,14 +241,27 @@ public class GoogleCalendarController : Controller
                 DateTime.UtcNow.AddSeconds(expiresIn),
                 googleEmail);
 
-            // Nếu trước đây người dùng đã thêm sự kiện rồi ngắt kết nối,
-            // thử đồng bộ lại những liên kết cũ sau khi kết nối thành công.
-            var syncedCount =
-                await _calendarSync.SyncAllForUserAsync(currentUserId);
+            // Tự đồng bộ toàn bộ sự kiện mà người dùng đã đăng ký được xác nhận.
+            // Các liên kết cũ không còn đăng ký sẽ được gỡ khỏi Google Calendar.
+            var syncResult =
+                await SyncRegisteredEventsForUserAsync(currentUserId);
 
             TempData["Success"] =
                 "Đã kết nối Google Calendar thành công. "
-                + $"Đã đồng bộ lại {syncedCount} sự kiện đã liên kết trước đây.";
+                + $"Đã tự đồng bộ {syncResult.SyncedCount} sự kiện đã đăng ký.";
+
+            if (syncResult.RemovedCount > 0)
+            {
+                TempData["Success"] +=
+                    $" Đã xóa {syncResult.RemovedCount} sự kiện không còn đăng ký.";
+            }
+
+            if (syncResult.Errors.Count > 0)
+            {
+                TempData["Warning"] =
+                    "Một số sự kiện chưa đồng bộ được: "
+                    + string.Join(" | ", syncResult.Errors.Take(3));
+            }
 
             return RedirectToAction(nameof(Index));
         }
@@ -301,10 +314,23 @@ public class GoogleCalendarController : Controller
             return RedirectToAction(nameof(Index));
         }
 
-        var count = await _calendarSync.SyncAllForUserAsync(userId);
+        var syncResult = await SyncRegisteredEventsForUserAsync(userId);
 
         TempData["Success"] =
-            $"Đã đồng bộ lại {count} sự kiện với Google Calendar.";
+            $"Đã tự đồng bộ {syncResult.SyncedCount} sự kiện đã đăng ký với Google Calendar.";
+
+        if (syncResult.RemovedCount > 0)
+        {
+            TempData["Success"] +=
+                $" Đã xóa {syncResult.RemovedCount} sự kiện không còn đăng ký.";
+        }
+
+        if (syncResult.Errors.Count > 0)
+        {
+            TempData["Warning"] =
+                "Một số sự kiện chưa đồng bộ được: "
+                + string.Join(" | ", syncResult.Errors.Take(3));
+        }
 
         return RedirectToAction(nameof(Index));
     }
@@ -362,6 +388,74 @@ public class GoogleCalendarController : Controller
             "Details",
             "Events",
             new { id = eventId });
+    }
+
+    private async Task<(int SyncedCount, int RemovedCount, List<string> Errors)>
+        SyncRegisteredEventsForUserAsync(string userId)
+    {
+        // Chỉ lấy các lượt đăng ký đã được xác nhận hoặc đã tham dự.
+        // Người đang ở danh sách chờ chưa được thêm vào lịch cá nhân.
+        var registeredEventIds = await _db.EventRegistrations
+            .AsNoTracking()
+            .Where(x =>
+                x.UserId == userId &&
+                (x.Status == RegistrationStatus.Confirmed ||
+                 x.Status == RegistrationStatus.Attended) &&
+                (x.Event.Status == EventStatus.Published ||
+                 x.Event.Status == EventStatus.InProgress ||
+                 x.Event.Status == EventStatus.Completed))
+            .Select(x => x.EventId)
+            .Distinct()
+            .OrderBy(x => x)
+            .ToListAsync();
+
+        var registeredEventIdSet = registeredEventIds.ToHashSet();
+
+        var errors = new List<string>();
+        var removedCount = 0;
+        var syncedCount = 0;
+
+        // Xóa những liên kết cũ mà người dùng không còn đăng ký tham gia.
+        var linkedEventIds = await _db.GoogleCalendarEventLinks
+            .AsNoTracking()
+            .Where(x => x.UserId == userId)
+            .Select(x => x.EventId)
+            .Distinct()
+            .ToListAsync();
+
+        foreach (var eventId in linkedEventIds.Where(x => !registeredEventIdSet.Contains(x)))
+        {
+            var removeResult =
+                await _calendarSync.RemoveEventForUserAsync(userId, eventId);
+
+            if (removeResult.Success)
+            {
+                removedCount++;
+            }
+            else
+            {
+                errors.Add($"Sự kiện #{eventId}: {removeResult.Message}");
+            }
+        }
+
+        // Thêm hoặc cập nhật những sự kiện người dùng đang đăng ký.
+        // AddEventForUserAsync kiểm tra liên kết hiện có để không tạo bản sao trùng.
+        foreach (var eventId in registeredEventIds)
+        {
+            var addResult =
+                await _calendarSync.AddEventForUserAsync(userId, eventId);
+
+            if (addResult.Success)
+            {
+                syncedCount++;
+            }
+            else
+            {
+                errors.Add($"Sự kiện #{eventId}: {addResult.Message}");
+            }
+        }
+
+        return (syncedCount, removedCount, errors);
     }
 
     private string GetRedirectUri()

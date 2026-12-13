@@ -14,15 +14,18 @@ public class EventRegistrationsController : Controller
     private readonly EventRegistrationService _service;
     private readonly UserManager<ApplicationUser> _users;
     private readonly ApplicationDbContext _db;
+    private readonly IGoogleCalendarSyncService _googleCalendarSync;
 
     public EventRegistrationsController(
         EventRegistrationService service,
         UserManager<ApplicationUser> users,
-        ApplicationDbContext db)
+        ApplicationDbContext db,
+        IGoogleCalendarSyncService googleCalendarSync)
     {
         _service = service;
         _users = users;
         _db = db;
+        _googleCalendarSync = googleCalendarSync;
     }
 
     // POST: /EventRegistrations/Register
@@ -40,14 +43,16 @@ public class EventRegistrationsController : Controller
             TempData["Error"] = "Vui lòng cập nhật đầy đủ Họ và tên cùng Mã số sinh viên (MSSV) trước khi đăng ký sự kiện.";
             return Redirect("/Identity/Account/Manage");
         }
+
         bool isProfileIncomplete =
-                string.IsNullOrWhiteSpace(user.FullName) ||
-                string.IsNullOrWhiteSpace(user.StudentCode) ||
-                string.IsNullOrWhiteSpace(user.SchoolOrFaculty) ||
-                string.IsNullOrWhiteSpace(user.Major) ||
-                string.IsNullOrWhiteSpace(user.Cohort) ||
-                string.IsNullOrWhiteSpace(user.ClassName) ||
-                string.IsNullOrWhiteSpace(user.PhoneNumber);
+            string.IsNullOrWhiteSpace(user.FullName) ||
+            string.IsNullOrWhiteSpace(user.StudentCode) ||
+            string.IsNullOrWhiteSpace(user.SchoolOrFaculty) ||
+            string.IsNullOrWhiteSpace(user.Major) ||
+            string.IsNullOrWhiteSpace(user.Cohort) ||
+            string.IsNullOrWhiteSpace(user.ClassName) ||
+            string.IsNullOrWhiteSpace(user.PhoneNumber);
+
         if (isProfileIncomplete)
         {
             TempData["Error"] = "Vui lòng cập nhật đầy đủ toàn bộ thông tin hồ sơ sinh viên trước khi đăng ký tham gia CLB.";
@@ -56,7 +61,8 @@ public class EventRegistrationsController : Controller
 
         var userId = user.Id;
 
-        await using var transaction = await _db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+        await using var transaction = await _db.Database.BeginTransactionAsync(
+            System.Data.IsolationLevel.Serializable);
 
         var eventItem = await _db.Events
             .FromSqlInterpolated($"SELECT * FROM dbo.Events WITH (UPDLOCK, HOLDLOCK) WHERE Id = {eventId}")
@@ -116,10 +122,29 @@ public class EventRegistrationsController : Controller
         if (targetStatus == RegistrationStatus.Confirmed)
         {
             TempData["Success"] = "Đăng ký tham gia sự kiện thành công!";
+
+            // Nếu người dùng đã kết nối Google, tự thêm sự kiện vừa xác nhận
+            // vào lịch cá nhân ngay sau khi giao dịch đăng ký hoàn tất.
+            var connection = await _googleCalendarSync.GetConnectionAsync(userId);
+
+            if (connection?.IsConnected == true)
+            {
+                var syncResult =
+                    await _googleCalendarSync.AddEventForUserAsync(userId, eventId);
+
+                if (!syncResult.Success)
+                {
+                    TempData["Warning"] =
+                        "Bạn đã đăng ký thành công, nhưng sự kiện chưa thể tự thêm vào Google Calendar: "
+                        + syncResult.Message;
+                }
+            }
         }
         else
         {
-            TempData["Warning"] = "Sự kiện đã hết chỗ chính thức! Bạn đã được tự động thêm vào Danh sách chờ.";
+            TempData["Warning"] =
+                "Sự kiện đã hết chỗ chính thức! Bạn đã được tự động thêm vào Danh sách chờ. "
+                + "Sự kiện sẽ được thêm vào Google Calendar khi lượt đăng ký được xác nhận.";
         }
 
         return RedirectToAction("Details", "Events", new { id = eventId });
@@ -134,7 +159,8 @@ public class EventRegistrationsController : Controller
         if (userId == null)
             return Challenge();
 
-        await using var transaction = await _db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+        await using var transaction = await _db.Database.BeginTransactionAsync(
+            System.Data.IsolationLevel.Serializable);
 
         var reg = await _db.EventRegistrations
             .FirstOrDefaultAsync(x => x.EventId == eventId && x.UserId == userId);
@@ -145,11 +171,15 @@ public class EventRegistrationsController : Controller
             return RedirectToAction("Details", "Events", new { id = eventId });
         }
 
-        bool wasConfirmed = reg.Status == RegistrationStatus.Confirmed;
+        bool wasConfirmed = reg.Status == RegistrationStatus.Confirmed ||
+                            reg.Status == RegistrationStatus.Attended;
         reg.Status = RegistrationStatus.Cancelled;
         await _db.SaveChangesAsync();
 
-        // Nếu người hủy thuộc danh sách chính thức, tự động nâng hạng người đăng ký chờ sớm nhất
+        string? promotedUserId = null;
+
+        // Nếu người hủy thuộc danh sách chính thức, tự động nâng hạng
+        // người đăng ký chờ sớm nhất.
         if (wasConfirmed)
         {
             var oldestWaitlisted = await _db.EventRegistrations
@@ -160,6 +190,7 @@ public class EventRegistrationsController : Controller
             if (oldestWaitlisted != null)
             {
                 oldestWaitlisted.Status = RegistrationStatus.Confirmed;
+                promotedUserId = oldestWaitlisted.UserId;
                 await _db.SaveChangesAsync();
             }
         }
@@ -167,6 +198,49 @@ public class EventRegistrationsController : Controller
         await transaction.CommitAsync();
 
         TempData["Success"] = "Hủy đăng ký thành công!";
+
+        // Xóa bản sao khỏi Google Calendar của người vừa hủy đăng ký.
+        // Nếu tài khoản Google đang ngắt kết nối, liên kết được giữ lại
+        // và sẽ được dọn khi người dùng kết nối lại.
+        if (wasConfirmed)
+        {
+            var connection = await _googleCalendarSync.GetConnectionAsync(userId);
+
+            if (connection?.IsConnected == true)
+            {
+                var removeResult =
+                    await _googleCalendarSync.RemoveEventForUserAsync(userId, eventId);
+
+                if (!removeResult.Success)
+                {
+                    TempData["Warning"] =
+                        "Đã hủy đăng ký, nhưng chưa thể xóa bản sao khỏi Google Calendar: "
+                        + removeResult.Message;
+                }
+            }
+        }
+
+        // Người đầu tiên trong danh sách chờ vừa được xác nhận:
+        // tự thêm sự kiện vào Google Calendar nếu họ đã kết nối tài khoản.
+        if (!string.IsNullOrWhiteSpace(promotedUserId))
+        {
+            var promotedConnection =
+                await _googleCalendarSync.GetConnectionAsync(promotedUserId);
+
+            if (promotedConnection?.IsConnected == true)
+            {
+                var addResult =
+                    await _googleCalendarSync.AddEventForUserAsync(promotedUserId, eventId);
+
+                if (!addResult.Success)
+                {
+                    TempData["Warning"] =
+                        "Người trong danh sách chờ đã được xác nhận, nhưng chưa thể tự thêm sự kiện vào Google Calendar: "
+                        + addResult.Message;
+                }
+            }
+        }
+
         return RedirectToAction("Details", "Events", new { id = eventId });
     }
 
