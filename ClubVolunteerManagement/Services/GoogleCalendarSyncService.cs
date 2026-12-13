@@ -266,20 +266,30 @@ public class GoogleCalendarSyncService : IGoogleCalendarSyncService
                 .FirstOrDefaultAsync(x =>
                     x.UserId == link.UserId && x.IsConnected);
 
-            // Người dùng đã ngắt kết nối: giữ link để có thể tiếp tục
-            // đồng bộ sau khi họ kết nối Google lại.
+            // Người dùng đã ngắt kết nối: giữ liên kết để thử lại sau khi kết nối lại.
             if (connection == null)
                 continue;
 
             try
             {
-                var googleEventId =
-                    await UpsertGoogleEventAsync(connection, eventItem, link);
+                if (eventItem.Status == EventStatus.Cancelled)
+                {
+                    // Sự kiện đã hủy: xóa bản sao trong lịch Google cá nhân.
+                    await DeleteGoogleEventAsync(connection, link);
 
-                link.GoogleEventId = googleEventId;
-                link.LastSyncedAtUtc = DateTime.UtcNow;
-                link.LastSyncError = null;
-                successCount++;
+                    _db.GoogleCalendarEventLinks.Remove(link);
+                    successCount++;
+                }
+                else
+                {
+                    var googleEventId =
+                        await UpsertGoogleEventAsync(connection, eventItem, link);
+
+                    link.GoogleEventId = googleEventId;
+                    link.LastSyncedAtUtc = DateTime.UtcNow;
+                    link.LastSyncError = null;
+                    successCount++;
+                }
             }
             catch (Exception ex)
             {
@@ -325,15 +335,24 @@ public class GoogleCalendarSyncService : IGoogleCalendarSyncService
 
             try
             {
-                // Sự kiện đã hủy vẫn được giữ trên lịch cá nhân,
-                // nhưng tiêu đề và mô tả sẽ thể hiện trạng thái hủy.
-                var googleEventId =
-                    await UpsertGoogleEventAsync(connection, eventItem, link);
+                if (eventItem.Status == EventStatus.Cancelled)
+                {
+                    // Dọn các sự kiện đã bị hủy trong lần kết nối lại/đồng bộ lại.
+                    await DeleteGoogleEventAsync(connection, link);
 
-                link.GoogleEventId = googleEventId;
-                link.LastSyncedAtUtc = DateTime.UtcNow;
-                link.LastSyncError = null;
-                successCount++;
+                    _db.GoogleCalendarEventLinks.Remove(link);
+                    successCount++;
+                }
+                else
+                {
+                    var googleEventId =
+                        await UpsertGoogleEventAsync(connection, eventItem, link);
+
+                    link.GoogleEventId = googleEventId;
+                    link.LastSyncedAtUtc = DateTime.UtcNow;
+                    link.LastSyncError = null;
+                    successCount++;
+                }
             }
             catch (Exception ex)
             {
@@ -420,6 +439,43 @@ public class GoogleCalendarSyncService : IGoogleCalendarSyncService
         return (true, "Đã xóa sự kiện khỏi Google Calendar cá nhân.");
     }
 
+    private async Task DeleteGoogleEventAsync(
+        GoogleCalendarConnection connection,
+        GoogleCalendarEventLink link)
+    {
+        if (string.IsNullOrWhiteSpace(link.GoogleEventId))
+            return;
+
+        var calendarId = string.IsNullOrWhiteSpace(link.CalendarId)
+            ? "primary"
+            : link.CalendarId;
+
+        var url =
+            CalendarApiBase
+            + Uri.EscapeDataString(calendarId)
+            + "/events/"
+            + Uri.EscapeDataString(link.GoogleEventId);
+
+        using var response = await SendCalendarRequestAsync(
+            connection,
+            HttpMethod.Delete,
+            url,
+            null);
+
+        if (response.StatusCode == HttpStatusCode.NotFound ||
+            response.StatusCode == HttpStatusCode.Gone ||
+            response.IsSuccessStatusCode)
+        {
+            return;
+        }
+
+        var error = await response.Content.ReadAsStringAsync();
+
+        throw new InvalidOperationException(
+            "Google Calendar không thể xóa sự kiện đã hủy: " +
+            Truncate(error, 700));
+    }
+
     private async Task<string> UpsertGoogleEventAsync(
         GoogleCalendarConnection connection,
         Event eventItem,
@@ -441,7 +497,7 @@ public class GoogleCalendarSyncService : IGoogleCalendarSyncService
 
             using var updateResponse = await SendCalendarRequestAsync(
                 connection,
-                HttpMethod.Put,
+                new HttpMethod("PATCH"),
                 updateUrl,
                 payload);
 
@@ -500,12 +556,8 @@ public class GoogleCalendarSyncService : IGoogleCalendarSyncService
 
     private static object BuildGoogleEventPayload(Event eventItem)
     {
-        var isCancelled = eventItem.Status == EventStatus.Cancelled;
         var clubName = eventItem.Club?.Name ?? "Câu lạc bộ";
-
-        var summary = isCancelled
-            ? "[ĐÃ HỦY] " + eventItem.Title
-            : eventItem.Title;
+        var summary = eventItem.Title;
 
         var descriptionParts = new List<string>();
 
@@ -513,9 +565,6 @@ public class GoogleCalendarSyncService : IGoogleCalendarSyncService
             descriptionParts.Add(eventItem.Description.Trim());
 
         descriptionParts.Add("Đơn vị tổ chức: " + clubName);
-
-        if (isCancelled)
-            descriptionParts.Add("THÔNG BÁO: Sự kiện này đã bị ban tổ chức hủy.");
 
         descriptionParts.Add(
             "Thông tin được đồng bộ từ Club Volunteer Management.");
