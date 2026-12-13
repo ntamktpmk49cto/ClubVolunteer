@@ -171,7 +171,8 @@ public class EventRegistrationsController : Controller
             return RedirectToAction("Details", "Events", new { id = eventId });
         }
 
-        bool wasConfirmed = reg.Status == RegistrationStatus.Confirmed;
+        bool wasConfirmed = reg.Status == RegistrationStatus.Confirmed ||
+                            reg.Status == RegistrationStatus.Attended;
         reg.Status = RegistrationStatus.Cancelled;
         await _db.SaveChangesAsync();
 
