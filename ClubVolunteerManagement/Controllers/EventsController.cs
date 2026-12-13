@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
+using static QuestPDF.Helpers.Colors;
 
 namespace ClubVolunteerManagement.Controllers;
 
@@ -317,6 +318,85 @@ public class EventsController : Controller
             CanManage = canManage,
             IsAdmin = User.IsInRole("Admin")
         });
+    }
+
+    // GET: /Events/AddToGoogleCalendar/5
+    // Mở Google Calendar với thông tin sự kiện được điền sẵn.
+    [AllowAnonymous]
+    [HttpGet]
+    public async Task<IActionResult> AddToGoogleCalendar(int id)
+    {
+        var eventItem = await _db.Events
+            .Include(x => x.Club)
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x => x.Id == id);
+
+        if (eventItem == null)
+            return NotFound();
+
+        // Kiểm tra quyền truy cập giống trang chi tiết sự kiện.
+        bool canManage =
+            User.Identity?.IsAuthenticated == true &&
+            await CanManageAsync(eventItem.ClubId);
+
+        bool isPublic =
+            eventItem.Status == EventStatus.Published ||
+            eventItem.Status == EventStatus.InProgress ||
+            eventItem.Status == EventStatus.Completed;
+
+        if (!isPublic && !canManage)
+            return NotFound();
+
+        // Không cho thêm sự kiện đã bị hủy vào Google Calendar.
+        if (eventItem.Status == EventStatus.Cancelled)
+            return BadRequest("Sự kiện đã bị hủy.");
+
+        // Database lưu UTC. Chuyển sang giờ Việt Nam UTC+7.
+        // URL dùng giờ địa phương cùng múi giờ Asia/Ho_Chi_Minh.
+        var startVietnam = DateTime.SpecifyKind(
+            eventItem.StartAtUtc,
+            DateTimeKind.Utc
+        ).AddHours(7);
+
+        var endVietnam = DateTime.SpecifyKind(
+            eventItem.EndAtUtc,
+            DateTimeKind.Utc
+        ).AddHours(7);
+
+        var start = startVietnam.ToString(
+            "yyyyMMdd'T'HHmmss",
+            System.Globalization.CultureInfo.InvariantCulture
+        );
+
+        var end = endVietnam.ToString(
+            "yyyyMMdd'T'HHmmss",
+            System.Globalization.CultureInfo.InvariantCulture
+        );
+
+        var dates = $"{start}/{end}";
+        var clubName = eventItem.Club?.Name ?? "Câu lạc bộ";
+        var title = $"{eventItem.Title} - {clubName}";
+
+        var description = string.Join(
+            "\n\n",
+            new[]
+            {
+                eventItem.Description?.Trim(),
+                $"Câu lạc bộ tổ chức: {clubName}",
+                "Được tạo từ hệ thống quản lý câu lạc bộ và hoạt động tình nguyện."
+            }.Where(x => !string.IsNullOrWhiteSpace(x))
+        );
+
+        var calendarUrl =
+            "https://calendar.google.com/calendar/render"
+            + "?action=TEMPLATE"
+            + "&text=" + Uri.EscapeDataString(title)
+            + "&dates=" + Uri.EscapeDataString(dates)
+            + "&ctz=" + Uri.EscapeDataString("Asia/Ho_Chi_Minh")
+            + "&details=" + Uri.EscapeDataString(description)
+            + "&location=" + Uri.EscapeDataString(eventItem.Location);
+
+        return Redirect(calendarUrl);
     }
 
     // GET: /Events/Create
