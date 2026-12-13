@@ -39,6 +39,10 @@ namespace ClubVolunteerManagement.Data
 
         public DbSet<CertificateRequest> CertificateRequests => Set<CertificateRequest>();
 
+        public DbSet<GoogleCalendarConnection> GoogleCalendarConnections => Set<GoogleCalendarConnection>();
+
+        public DbSet<GoogleCalendarEventLink> GoogleCalendarEventLinks => Set<GoogleCalendarEventLink>();
+
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);
@@ -293,6 +297,41 @@ namespace ClubVolunteerManagement.Data
                 .HasIndex(x => x.VerificationCode)
                 .IsUnique()
                 .HasFilter("[VerificationCode] IS NOT NULL");
+            
+            // =====================================================
+            // GOOGLE CALENDAR - KẾT NỐI CÁ NHÂN
+            // =====================================================
+
+            builder.Entity<GoogleCalendarConnection>()
+                .HasIndex(x => x.UserId)
+                .IsUnique();
+
+            builder.Entity<GoogleCalendarConnection>()
+                .HasOne<ApplicationUser>()
+                .WithMany()
+                .HasForeignKey(x => x.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // Mỗi người dùng chỉ có một liên kết cho mỗi sự kiện.
+            builder.Entity<GoogleCalendarEventLink>()
+                .HasIndex(x => new { x.UserId, x.EventId })
+                .IsUnique();
+
+            builder.Entity<GoogleCalendarEventLink>()
+                .HasIndex(x => x.EventId);
+
+            builder.Entity<GoogleCalendarEventLink>()
+                .HasOne<ApplicationUser>()
+                .WithMany()
+                .HasForeignKey(x => x.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            builder.Entity<GoogleCalendarEventLink>()
+                .HasOne<Event>()
+                .WithMany()
+                .HasForeignKey(x => x.EventId)
+                .OnDelete(DeleteBehavior.Cascade);
+
         }
     }
 }

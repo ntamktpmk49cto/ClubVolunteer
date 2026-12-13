@@ -1,0 +1,581 @@
+@model ClubVolunteerManagement.Models.GoogleCalendarConnection?
+
+@{
+    ViewData["Title"] = "Kết nối Google Calendar";
+
+    var connected = Model?.IsConnected == true;
+    var linkedCount = ViewData["LinkedEventsCount"] is int count
+        ? count
+        : 0;
+}
+
+<div id="google-calendar-page">
+    <div class="google-page-heading">
+        <div>
+            <div class="google-eyebrow">
+                <i class="bi bi-calendar2-check"></i>
+                LỊCH CÁ NHÂN
+            </div>
+
+            <h1>Kết nối Google Calendar</h1>
+
+            <p>
+                Đồng bộ các sự kiện bạn đã chọn vào lịch Google cá nhân.
+                Khi ban tổ chức cập nhật hoặc hủy sự kiện, lịch của bạn
+                cũng sẽ được cập nhật.
+            </p>
+        </div>
+
+        <div class="google-heading-icon">
+            <i class="bi bi-calendar2-week"></i>
+        </div>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success google-alert">
+            <i class="bi bi-check-circle-fill"></i>
+            @TempData["Success"]
+        </div>
+    }
+
+    @if (TempData["Info"] != null)
+    {
+        <div class="alert alert-info google-alert">
+            <i class="bi bi-info-circle-fill"></i>
+            @TempData["Info"]
+        </div>
+    }
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger google-alert">
+            <i class="bi bi-exclamation-circle-fill"></i>
+            @TempData["Error"]
+        </div>
+    }
+
+    <section class="google-connection-card">
+        <div class="google-status-row">
+            <div class="google-status-icon @(connected ? "connected" : "disconnected")">
+                <i class="bi @(connected ? "bi-check-lg" : "bi-calendar-plus")"></i>
+            </div>
+
+            <div class="google-status-copy">
+                <span class="google-status-label">TRẠNG THÁI KẾT NỐI</span>
+
+                @if (connected)
+                {
+                    <h2>Đã kết nối Google Calendar</h2>
+                    <p>
+                        Tài khoản Google:
+                        <strong>@(Model?.GoogleEmail ?? "Đã xác thực")</strong>
+                    </p>
+                }
+                else
+                {
+                    <h2>Chưa kết nối Google Calendar</h2>
+                    <p>
+                        Kết nối tài khoản Google để thêm sự kiện vào lịch cá nhân
+                        và nhận cập nhật khi sự kiện thay đổi.
+                    </p>
+                }
+            </div>
+
+            <span class="google-status-pill @(connected ? "is-connected" : "is-disconnected")">
+                @(connected ? "Đang hoạt động" : "Chưa kết nối")
+            </span>
+        </div>
+
+        <div class="google-connection-stats">
+            <div class="google-stat">
+                <i class="bi bi-calendar-event"></i>
+                <div>
+                    <strong>@linkedCount</strong>
+                    <span>Sự kiện đã liên kết</span>
+                </div>
+            </div>
+
+            <div class="google-stat">
+                <i class="bi bi-arrow-repeat"></i>
+                <div>
+                    <strong>@(connected ? "Tự động" : "Tạm dừng")</strong>
+                    <span>Cập nhật từ hệ thống</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="google-connection-actions">
+            @if (connected)
+            {
+                <form asp-controller="GoogleCalendar"
+                      asp-action="SyncNow"
+                      method="post">
+                    @Html.AntiForgeryToken()
+
+                    <button type="submit" class="google-primary-button">
+                        <i class="bi bi-arrow-repeat"></i>
+                        Đồng bộ lại ngay
+                    </button>
+                </form>
+
+                <form asp-controller="GoogleCalendar"
+                      asp-action="Disconnect"
+                      method="post"
+                      onsubmit="return confirm('Bạn muốn ngắt kết nối Google Calendar? Các sự kiện đã thêm sẽ vẫn còn trong Google Calendar nhưng không được hệ thống cập nhật nữa.');">
+                    @Html.AntiForgeryToken()
+
+                    <button type="submit" class="google-secondary-button">
+                        <i class="bi bi-link-45deg"></i>
+                        Ngắt kết nối
+                    </button>
+                </form>
+            }
+            else
+            {
+                <a asp-controller="GoogleCalendar"
+                   asp-action="Connect"
+                   class="google-primary-button">
+                    <i class="bi bi-google"></i>
+                    Kết nối với Google
+                </a>
+            }
+
+            <a asp-controller="Events"
+               asp-action="Index"
+               class="google-secondary-button">
+                <i class="bi bi-calendar-event"></i>
+                Xem danh sách sự kiện
+            </a>
+        </div>
+    </section>
+
+    <section class="google-how-card">
+        <h2>
+            <i class="bi bi-info-circle"></i>
+            Cách đồng bộ hoạt động
+        </h2>
+
+        <div class="google-how-grid">
+            <div class="google-how-item">
+                <span class="google-how-number">01</span>
+                <div>
+                    <h3>Kết nối tài khoản</h3>
+                    <p>
+                        Đăng nhập Google và cấp quyền quản lý sự kiện
+                        trên lịch cá nhân của bạn.
+                    </p>
+                </div>
+            </div>
+
+            <div class="google-how-item">
+                <span class="google-how-number">02</span>
+                <div>
+                    <h3>Chọn sự kiện muốn thêm</h3>
+                    <p>
+                        Mở trang chi tiết sự kiện và chọn
+                        “Thêm vào Google Calendar”.
+                    </p>
+                </div>
+            </div>
+
+            <div class="google-how-item">
+                <span class="google-how-number">03</span>
+                <div>
+                    <h3>Tự động cập nhật</h3>
+                    <p>
+                        Khi ban tổ chức sửa thời gian, địa điểm hoặc hủy sự kiện,
+                        bản sao trong lịch Google đã liên kết sẽ được cập nhật.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="google-privacy-note">
+        <i class="bi bi-shield-lock"></i>
+        <div>
+            <strong>Quyền riêng tư</strong>
+            <p>
+                Mỗi người dùng chỉ đồng bộ sự kiện vào lịch Google của chính mình.
+                Website lưu token đã mã hóa và chỉ sử dụng quyền để tạo, cập nhật
+                hoặc xóa các sự kiện do hệ thống liên kết.
+            </p>
+        </div>
+    </div>
+</div>
+
+<style>
+    #google-calendar-page {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 24px 0 48px;
+        color: #2d3954;
+    }
+
+    #google-calendar-page * {
+        box-sizing: border-box;
+    }
+
+    #google-calendar-page .google-page-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+        padding: 30px 34px;
+        margin-bottom: 24px;
+        background: linear-gradient(115deg, #eef2ff, #f5f0ff);
+        border: 1px solid #e4e8ff;
+        border-radius: 22px;
+    }
+
+    #google-calendar-page .google-eyebrow {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 10px;
+        color: #5b63d6;
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 1px;
+    }
+
+    #google-calendar-page .google-page-heading h1 {
+        margin: 0 0 9px;
+        color: #293657;
+        font-size: clamp(25px, 3vw, 34px);
+        font-weight: 850;
+    }
+
+    #google-calendar-page .google-page-heading p {
+        max-width: 680px;
+        margin: 0;
+        color: #748099;
+        font-size: 14px;
+        line-height: 1.7;
+    }
+
+    #google-calendar-page .google-heading-icon {
+        display: grid;
+        place-items: center;
+        width: 88px;
+        height: 88px;
+        flex-shrink: 0;
+        color: #fff;
+        background: linear-gradient(145deg, #5268ed, #7950e7);
+        border-radius: 24px;
+        box-shadow: 0 12px 24px rgba(91, 83, 218, .2);
+        font-size: 39px;
+    }
+
+    #google-calendar-page .google-alert {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        border-radius: 12px;
+        font-size: 14px;
+    }
+
+    #google-calendar-page .google-connection-card,
+    #google-calendar-page .google-how-card {
+        padding: 27px;
+        margin-bottom: 20px;
+        background: #fff;
+        border: 1px solid #e8edf5;
+        border-radius: 18px;
+        box-shadow: 0 5px 18px rgba(37, 51, 88, .045);
+    }
+
+    #google-calendar-page .google-status-row {
+        display: flex;
+        align-items: center;
+        gap: 17px;
+    }
+
+    #google-calendar-page .google-status-icon {
+        display: grid;
+        place-items: center;
+        width: 58px;
+        height: 58px;
+        flex-shrink: 0;
+        border-radius: 17px;
+        font-size: 25px;
+    }
+
+    #google-calendar-page .google-status-icon.connected {
+        color: #16845c;
+        background: #eaf8f0;
+    }
+
+    #google-calendar-page .google-status-icon.disconnected {
+        color: #6369d9;
+        background: #f0f0ff;
+    }
+
+    #google-calendar-page .google-status-copy {
+        flex: 1;
+        min-width: 0;
+    }
+
+    #google-calendar-page .google-status-label {
+        color: #8a95aa;
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: .8px;
+    }
+
+    #google-calendar-page .google-status-copy h2 {
+        margin: 4px 0 5px;
+        color: #2f3c59;
+        font-size: 19px;
+        font-weight: 800;
+    }
+
+    #google-calendar-page .google-status-copy p {
+        margin: 0;
+        color: #7c879d;
+        font-size: 13px;
+        line-height: 1.6;
+    }
+
+    #google-calendar-page .google-status-copy strong {
+        color: #4c5873;
+    }
+
+    #google-calendar-page .google-status-pill {
+        padding: 8px 12px;
+        border-radius: 30px;
+        font-size: 11px;
+        font-weight: 750;
+        white-space: nowrap;
+    }
+
+    #google-calendar-page .google-status-pill.is-connected {
+        color: #16754f;
+        background: #eaf8f0;
+    }
+
+    #google-calendar-page .google-status-pill.is-disconnected {
+        color: #69758c;
+        background: #f0f2f6;
+    }
+
+    #google-calendar-page .google-connection-stats {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+        margin-top: 25px;
+        padding: 18px 0;
+        border-top: 1px solid #edf0f5;
+        border-bottom: 1px solid #edf0f5;
+    }
+
+    #google-calendar-page .google-stat {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    #google-calendar-page .google-stat > i {
+        display: grid;
+        place-items: center;
+        width: 42px;
+        height: 42px;
+        color: #626bdc;
+        background: #f0f1ff;
+        border-radius: 12px;
+        font-size: 18px;
+    }
+
+    #google-calendar-page .google-stat strong,
+    #google-calendar-page .google-stat span {
+        display: block;
+    }
+
+    #google-calendar-page .google-stat strong {
+        color: #35415e;
+        font-size: 15px;
+        font-weight: 800;
+    }
+
+    #google-calendar-page .google-stat span {
+        margin-top: 2px;
+        color: #8a94a8;
+        font-size: 11px;
+    }
+
+    #google-calendar-page .google-connection-actions {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 22px;
+    }
+
+    #google-calendar-page .google-primary-button,
+    #google-calendar-page .google-secondary-button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 43px;
+        padding: 0 16px;
+        border-radius: 10px;
+        font-size: 13px;
+        font-weight: 750;
+        text-decoration: none;
+        transition: transform .2s ease, box-shadow .2s ease;
+    }
+
+    #google-calendar-page .google-primary-button {
+        color: #fff;
+        background: linear-gradient(110deg, #4d65ed, #754ce4);
+        border: 0;
+        box-shadow: 0 6px 14px rgba(86, 83, 214, .17);
+    }
+
+    #google-calendar-page .google-primary-button:hover {
+        color: #fff;
+        transform: translateY(-2px);
+        box-shadow: 0 9px 18px rgba(86, 83, 214, .23);
+    }
+
+    #google-calendar-page .google-secondary-button {
+        color: #596680;
+        background: #fff;
+        border: 1px solid #e3e8f1;
+    }
+
+    #google-calendar-page .google-secondary-button:hover {
+        color: #4656bf;
+        background: #f8f9ff;
+        transform: translateY(-1px);
+    }
+
+    #google-calendar-page .google-connection-actions form {
+        margin: 0;
+    }
+
+    #google-calendar-page .google-how-card h2 {
+        margin: 0 0 21px;
+        color: #34415e;
+        font-size: 17px;
+        font-weight: 800;
+    }
+
+    #google-calendar-page .google-how-card h2 i {
+        margin-right: 7px;
+        color: #626bdc;
+    }
+
+    #google-calendar-page .google-how-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 18px;
+    }
+
+    #google-calendar-page .google-how-item {
+        display: flex;
+        gap: 12px;
+    }
+
+    #google-calendar-page .google-how-number {
+        display: grid;
+        place-items: center;
+        width: 34px;
+        height: 34px;
+        flex-shrink: 0;
+        color: #5c66d6;
+        background: #f0f1ff;
+        border-radius: 10px;
+        font-size: 11px;
+        font-weight: 850;
+    }
+
+    #google-calendar-page .google-how-item h3 {
+        margin: 2px 0 6px;
+        color: #3b4762;
+        font-size: 13px;
+        font-weight: 800;
+    }
+
+    #google-calendar-page .google-how-item p {
+        margin: 0;
+        color: #8490a5;
+        font-size: 12px;
+        line-height: 1.7;
+    }
+
+    #google-calendar-page .google-privacy-note {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        padding: 17px 19px;
+        color: #64728b;
+        background: #f6f8fc;
+        border: 1px solid #e9edf5;
+        border-radius: 13px;
+    }
+
+    #google-calendar-page .google-privacy-note > i {
+        color: #6470d9;
+        font-size: 20px;
+    }
+
+    #google-calendar-page .google-privacy-note strong {
+        display: block;
+        margin-bottom: 4px;
+        color: #475570;
+        font-size: 12px;
+    }
+
+    #google-calendar-page .google-privacy-note p {
+        margin: 0;
+        font-size: 11px;
+        line-height: 1.7;
+    }
+
+    @media (max-width: 700px) {
+        #google-calendar-page {
+            padding-top: 8px;
+        }
+
+        #google-calendar-page .google-page-heading {
+            padding: 23px 20px;
+        }
+
+        #google-calendar-page .google-heading-icon {
+            display: none;
+        }
+
+        #google-calendar-page .google-connection-card,
+        #google-calendar-page .google-how-card {
+            padding: 19px;
+        }
+
+        #google-calendar-page .google-status-row {
+            align-items: flex-start;
+            flex-wrap: wrap;
+        }
+
+        #google-calendar-page .google-status-pill {
+            margin-left: 75px;
+        }
+
+        #google-calendar-page .google-connection-stats,
+        #google-calendar-page .google-how-grid {
+            grid-template-columns: 1fr;
+        }
+
+        #google-calendar-page .google-connection-actions {
+            align-items: stretch;
+            flex-direction: column;
+        }
+
+        #google-calendar-page .google-connection-actions form,
+        #google-calendar-page .google-primary-button,
+        #google-calendar-page .google-secondary-button {
+            width: 100%;
+        }
+    }
+</style>

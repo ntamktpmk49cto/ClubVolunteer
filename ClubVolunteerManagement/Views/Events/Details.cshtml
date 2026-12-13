@@ -76,7 +76,69 @@
 
         .event-back-link:hover {
             color: #4263eb;
-        }
+        } 
+
+    .event-google-calendar-card {
+        padding: 18px;
+        margin-top: 16px;
+        background: #fff;
+        border: 1px solid #e5eaf3;
+        border-radius: 13px;
+        box-shadow: 0 3px 13px rgba(40,55,90,.04);
+    }
+
+    .event-google-calendar-card h3 {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        margin: 0 0 9px;
+        color: #30405b;
+        font-size: 14px;
+        font-weight: 800;
+    }
+
+    .event-google-calendar-card h3 i {
+        color: #5366e8;
+        font-size: 18px;
+    }
+
+    .event-google-calendar-card p {
+        margin: 0 0 13px;
+        color: #7c879d;
+        font-size: 11px;
+        line-height: 1.65;
+    }
+
+    .event-google-calendar-actions {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .event-google-calendar-actions .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 39px;
+        border-radius: 9px;
+        font-size: 12px;
+        font-weight: 750;
+    }
+
+    .event-google-calendar-manage {
+        color: #66728a;
+        font-size: 11px;
+        font-weight: 700;
+        text-align: center;
+        text-decoration: none;
+    }
+
+    .event-google-calendar-manage:hover {
+        color: #4d5fce;
+        text-decoration: underline;
+    }
+
 
     .event-google-calendar-link {
         display: inline-flex;
@@ -1418,6 +1480,81 @@
                         </div>
                     }
                 }
+
+            </section>
+
+            <!-- GOOGLE CALENDAR CÁ NHÂN -->
+            <section class="event-google-calendar-card">
+
+                <h3>
+                    <i class="bi bi-calendar2-check"></i>
+                    Lịch Google cá nhân
+                </h3>
+
+                <p>
+                    Thêm sự kiện này vào lịch Google của bạn.
+                    Khi ban tổ chức cập nhật hoặc hủy sự kiện,
+                    bản sao đã liên kết sẽ được cập nhật theo.
+                </p>
+
+                <div class="event-google-calendar-actions">
+
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        @if (e.Status != EventStatus.Cancelled)
+                        {
+                            <form asp-controller="GoogleCalendar"
+                                  asp-action="AddEvent"
+                                  method="post"
+                                  class="m-0">
+
+                                @Html.AntiForgeryToken()
+
+                                <input type="hidden"
+                                       name="eventId"
+                                       value="@e.Id" />
+
+                                <button type="submit"
+                                        class="btn btn-primary w-100">
+
+                                    <i class="bi bi-calendar-plus"></i>
+                                    Thêm vào Google Calendar của tôi
+
+                                </button>
+
+                            </form>
+                        }
+                        else
+                        {
+                            <div class="event-registration-message neutral">
+                                <i class="bi bi-info-circle me-1"></i>
+                                Sự kiện đã bị hủy, không thể thêm vào lịch.
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <a asp-area="Identity"
+                           asp-page="/Account/Login"
+                           asp-route-returnUrl="@returnUrl"
+                           class="btn btn-primary">
+
+                            <i class="bi bi-box-arrow-in-right"></i>
+                            Đăng nhập để kết nối Google
+
+                        </a>
+                    }
+
+                    <a asp-controller="GoogleCalendar"
+                       asp-action="Index"
+                       class="event-google-calendar-manage">
+
+                        <i class="bi bi-gear me-1"></i>
+                        Quản lý kết nối Google Calendar
+
+                    </a>
+
+                </div>
 
             </section>
 

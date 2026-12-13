@@ -1,6 +1,7 @@
 ﻿using ClubVolunteerManagement.Data;
 using ClubVolunteerManagement.Models;
 using ClubVolunteerManagement.ViewModels;
+using ClubVolunteerManagement.Services;
 using DocumentFormat.OpenXml.InkML;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -14,13 +15,16 @@ public class EventsController : Controller
 {
     private readonly ApplicationDbContext _db;
     private readonly UserManager<ApplicationUser> _users;
+    private readonly IGoogleCalendarSyncService _googleCalendarSync;
 
     public EventsController(
         ApplicationDbContext db,
-        UserManager<ApplicationUser> users)
+        UserManager<ApplicationUser> users,
+        IGoogleCalendarSyncService googleCalendarSync)
     {
         _db = db;
         _users = users;
+        _googleCalendarSync = googleCalendarSync;
     }
 
     // Lấy danh sách CLB người dùng được quản lý.
@@ -601,6 +605,9 @@ public class EventsController : Controller
         await _db.SaveChangesAsync();
         await transaction.CommitAsync();
 
+        // Cập nhật các bản sao Google Calendar đã được người dùng liên kết.
+        await _googleCalendarSync.SyncEventAsync(e.Id);
+
         TempData["Success"] =
             "Cập nhật thông tin sự kiện thành công!";
 
@@ -693,6 +700,9 @@ public class EventsController : Controller
         }
 
         await _db.SaveChangesAsync();
+
+        // Đánh dấu các bản sao Google Calendar là đã hủy.
+        await _googleCalendarSync.SyncEventAsync(e.Id);
 
         TempData["Success"] =
             "Đã hủy sự kiện thành công!";
