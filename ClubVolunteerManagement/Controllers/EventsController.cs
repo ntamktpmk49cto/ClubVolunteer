@@ -319,6 +319,81 @@ public class EventsController : Controller
         });
     }
 
+    // GET: /Events/AddToGoogleCalendar/5
+    // Tạo liên kết Google Calendar với thông tin sự kiện đã điền sẵn.
+    // Người dùng xem lại và tự lưu sự kiện vào lịch cá nhân.
+    [AllowAnonymous]
+    [HttpGet]
+    public async Task<IActionResult> AddToGoogleCalendar(int id)
+    {
+        var eventItem = await _db.Events
+            .Include(x => x.Club)
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x => x.Id == id);
+
+        if (eventItem == null)
+            return NotFound();
+
+        bool canManage =
+            User.Identity?.IsAuthenticated == true &&
+            await CanManageAsync(eventItem.ClubId);
+
+        bool isPublic =
+            eventItem.Status == EventStatus.Published ||
+            eventItem.Status == EventStatus.InProgress ||
+            eventItem.Status == EventStatus.Completed;
+
+        // Giữ cùng quy tắc truy cập như trang chi tiết sự kiện.
+        if (!isPublic && !canManage)
+            return NotFound();
+
+        // Dữ liệu trong database được lưu theo UTC.
+        // Google Calendar nhận thời gian ISO 8601; dùng Z để biểu diễn UTC.
+        var startUtc = DateTime.SpecifyKind(
+            eventItem.StartAtUtc,
+            DateTimeKind.Utc);
+
+        var endUtc = DateTime.SpecifyKind(
+            eventItem.EndAtUtc,
+            DateTimeKind.Utc);
+
+        var dateRange =
+            startUtc.ToString(
+                "yyyyMMdd'T'HHmmss'Z'",
+                System.Globalization.CultureInfo.InvariantCulture)
+            + "/"
+            + endUtc.ToString(
+                "yyyyMMdd'T'HHmmss'Z'",
+                System.Globalization.CultureInfo.InvariantCulture);
+
+        var descriptionParts = new List<string>();
+
+        if (!string.IsNullOrWhiteSpace(eventItem.Description))
+            descriptionParts.Add(eventItem.Description.Trim());
+
+        descriptionParts.Add(
+            $"Đơn vị tổ chức: {eventItem.Club.Name}");
+
+        descriptionParts.Add(
+            "Được tạo từ hệ thống quản lý câu lạc bộ và hoạt động tình nguyện.");
+
+        var eventTitle =
+            $"{eventItem.Title} - {eventItem.Club.Name}";
+
+        var calendarUrl =
+            "https://calendar.google.com/calendar/render"
+            + "?action=TEMPLATE"
+            + "&text=" + Uri.EscapeDataString(eventTitle)
+            + "&dates=" + Uri.EscapeDataString(dateRange)
+            + "&stz=Asia%2FHo_Chi_Minh"
+            + "&etz=Asia%2FHo_Chi_Minh"
+            + "&details=" + Uri.EscapeDataString(
+                string.Join("\n\n", descriptionParts))
+            + "&location=" + Uri.EscapeDataString(eventItem.Location);
+
+        return Redirect(calendarUrl);
+    }
+
     // GET: /Events/Create
     [Authorize]
     public async Task<IActionResult> Create()
