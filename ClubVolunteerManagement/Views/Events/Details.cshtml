@@ -5,288 +5,1600 @@
     ViewData["Title"] = "Chi tiết sự kiện";
 
     var e = Model.Event;
+    var nowUtc = DateTime.UtcNow;
 
-    // Kiểm tra sự kiện có đang mở đăng ký không
     bool registrationOpen =
         e.Status == EventStatus.Published &&
-        DateTime.UtcNow < e.RegistrationDeadlineUtc &&
-        DateTime.UtcNow < e.StartAtUtc;
+        nowUtc < e.RegistrationDeadlineUtc &&
+        nowUtc < e.StartAtUtc;
 
-    // Kiểm tra người dùng đã đăng ký (Chính thức hoặc Danh sách chờ) chưa
     bool registered =
         Model.MyRegistrationStatus == RegistrationStatus.Confirmed ||
         Model.MyRegistrationStatus == RegistrationStatus.Waitlisted;
 
-
-    // Kiểm tra quyền Admin và Quản lý
-    bool isAdmin = User.IsInRole("Admin");
-    bool isManager = User.IsInRole("ClubManager");
-
-    // Kiểm tra sự kiện đã đủ chỗ chưa
     bool isFull = Model.ConfirmedCount >= e.Capacity;
 
+    int progressPercent = e.Capacity > 0
+        ? Math.Min(100, (int)((double)Model.ConfirmedCount / e.Capacity * 100))
+        : 0;
+
+    var statusText = e.Status switch
+    {
+        EventStatus.Published => "Đã công bố",
+        EventStatus.Draft => "Bản nháp",
+        EventStatus.PendingApproval => "Chờ duyệt",
+        EventStatus.InProgress => "Đang diễn ra",
+        EventStatus.Completed => "Đã kết thúc",
+        EventStatus.Cancelled => "Đã hủy",
+        _ => e.Status.ToString()
+    };
+
+    var statusClass = e.Status switch
+    {
+        EventStatus.Published => "published",
+        EventStatus.Draft => "draft",
+        EventStatus.PendingApproval => "pending",
+        EventStatus.InProgress => "in-progress",
+        EventStatus.Completed => "completed",
+        EventStatus.Cancelled => "cancelled",
+        _ => "draft"
+    };
+
+    var typeText = e.Type.ToString() switch
+    {
+        "Volunteer" => "Hoạt động tình nguyện",
+        "ClubMeeting" => "Sinh hoạt câu lạc bộ",
+        _ => e.Type.ToString()
+    };
+
+    var returnUrl =
+        $"{Context.Request.Path}{Context.Request.QueryString}";
 }
 
-<div class="container mt-4 mb-5">
+<style>
+    .event-detail-page {
+        max-width: 1260px;
+        margin: 0 auto;
+        padding: 12px 0 42px;
+    }
 
-    <!-- TÊN SỰ KIỆN -->
-    <h2 class="mb-4 fw-bold text-primary">@e.Title</h2>
+    .event-back-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 15px;
+        color: #75839a;
+        font-size: 11px;
+        font-weight: 700;
+        text-decoration: none;
+        transition: color .2s ease;
+    }
 
-    <!-- THÔNG BÁO -->
+        .event-back-link:hover {
+            color: #4263eb;
+        }
+
+    .event-detail-hero {
+        display: grid;
+        grid-template-columns: 1.12fr .88fr;
+        overflow: hidden;
+        min-height: 280px;
+        border-radius: 17px;
+        background: linear-gradient(120deg,#253e91,#4263eb 62%,#7048e8);
+        box-shadow: 0 10px 27px rgba(48,70,160,.14);
+    }
+
+    .event-detail-hero-content {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: center;
+        padding: 30px 34px;
+        color: #fff;
+    }
+
+    .event-detail-eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 6px 10px;
+        margin-bottom: 14px;
+        border: 1px solid rgba(255,255,255,.25);
+        border-radius: 30px;
+        color: rgba(255,255,255,.94);
+        background: rgba(255,255,255,.12);
+        font-size: 10px;
+        font-weight: 750;
+        letter-spacing: .7px;
+    }
+
+    .event-detail-hero h1 {
+        max-width: 650px;
+        color: #fff;
+        font-size: clamp(25px,3vw,36px);
+        font-weight: 850;
+        line-height: 1.25;
+        margin: 0 0 12px;
+        overflow-wrap: anywhere;
+    }
+
+    .event-detail-hero-description {
+        color: rgba(255,255,255,.85);
+        font-size: 12px;
+        line-height: 1.8;
+        margin: 0;
+    }
+
+    .event-detail-hero-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 9px;
+        margin-top: 19px;
+    }
+
+        .event-detail-hero-meta span {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 10px;
+            border: 1px solid rgba(255,255,255,.2);
+            border-radius: 7px;
+            color: #fff;
+            background: rgba(255,255,255,.1);
+            font-size: 10px;
+            font-weight: 650;
+        }
+
+    .event-detail-hero-visual {
+        position: relative;
+        min-height: 280px;
+        overflow: hidden;
+        background: #dce6f7;
+    }
+
+        .event-detail-hero-visual img {
+            display: block;
+            width: 100%;
+            height: 100%;
+            min-height: 280px;
+            object-fit: cover;
+            object-position: center;
+        }
+
+        .event-detail-hero-visual::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(90deg,rgba(37,62,145,.22),transparent 55%);
+            pointer-events: none;
+        }
+
+    .event-status-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 10px;
+        border-radius: 6px;
+        font-size: 10px;
+        font-weight: 750;
+    }
+
+        .event-status-badge.published,
+        .event-status-badge.in-progress {
+            color: #176b47;
+            background: #eaf8f0;
+        }
+
+        .event-status-badge.draft {
+            color: #64748b;
+            background: #f1f4f8;
+        }
+
+        .event-status-badge.pending {
+            color: #946313;
+            background: #fff6df;
+        }
+
+        .event-status-badge.completed {
+            color: #52617a;
+            background: #eef1f6;
+        }
+
+        .event-status-badge.cancelled {
+            color: #ad3540;
+            background: #fff0f1;
+        }
+
+    .event-detail-stats {
+        display: grid;
+        grid-template-columns: repeat(4,minmax(0,1fr));
+        gap: 13px;
+        margin: 18px 0 23px;
+    }
+
+    .event-detail-stat {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 85px;
+        padding: 14px;
+        border: 1px solid #e8edf5;
+        border-radius: 12px;
+        background: #fff;
+        box-shadow: 0 3px 12px rgba(40,55,90,.04);
+    }
+
+    .event-detail-stat-icon {
+        width: 42px;
+        height: 42px;
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 11px;
+        color: #4263eb;
+        background: #edf2ff;
+        font-size: 18px;
+    }
+
+    .event-detail-stat:nth-child(2) .event-detail-stat-icon {
+        color: #16845c;
+        background: #eaf8f0;
+    }
+
+    .event-detail-stat:nth-child(3) .event-detail-stat-icon {
+        color: #a16b16;
+        background: #fff6e4;
+    }
+
+    .event-detail-stat:nth-child(4) .event-detail-stat-icon {
+        color: #7048e8;
+        background: #f2edff;
+    }
+
+    .event-detail-stat small {
+        display: block;
+        color: #8994a8;
+        font-size: 10px;
+        font-weight: 650;
+        margin-bottom: 4px;
+    }
+
+    .event-detail-stat strong {
+        display: block;
+        color: #30405b;
+        font-size: 13px;
+        font-weight: 800;
+        line-height: 1.4;
+        overflow-wrap: anywhere;
+    }
+
+    .event-detail-grid {
+        display: grid;
+        grid-template-columns: minmax(0,1fr) 345px;
+        align-items: start;
+        gap: 18px;
+    }
+
+    .event-detail-main {
+        display: flex;
+        flex-direction: column;
+        gap: 17px;
+        min-width: 0;
+    }
+
+    .event-detail-card {
+        padding: 21px;
+        border: 1px solid #e7ebf3;
+        border-radius: 13px;
+        background: #fff;
+        box-shadow: 0 3px 13px rgba(40,55,90,.04);
+    }
+
+    .event-detail-card-heading {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 16px;
+    }
+
+    .event-detail-card-heading-icon {
+        width: 35px;
+        height: 35px;
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 9px;
+        color: #4263eb;
+        background: #edf2ff;
+        font-size: 16px;
+    }
+
+    .event-detail-card-heading h2 {
+        color: #30405b;
+        font-size: 14px;
+        font-weight: 800;
+        margin: 0;
+    }
+
+    .event-detail-card-heading small {
+        display: block;
+        color: #8994a8;
+        font-size: 10px;
+        margin-top: 3px;
+    }
+
+    .event-detail-description {
+        color: #65738a;
+        font-size: 12px;
+        line-height: 1.9;
+        white-space: pre-line;
+        overflow-wrap: anywhere;
+    }
+
+    .event-detail-information {
+        display: grid;
+        grid-template-columns: repeat(2,minmax(0,1fr));
+        gap: 13px;
+        margin-top: 18px;
+        padding-top: 17px;
+        border-top: 1px solid #edf0f5;
+    }
+
+    .event-detail-information-item small {
+        display: block;
+        color: #8994a8;
+        font-size: 10px;
+        margin-bottom: 5px;
+    }
+
+    .event-detail-information-item strong {
+        display: block;
+        color: #45536d;
+        font-size: 11px;
+        font-weight: 700;
+        overflow-wrap: anywhere;
+    }
+
+    /* LỘ TRÌNH */
+    .event-timeline-list {
+        position: relative;
+        margin: 5px 0 0 8px;
+        padding-left: 25px;
+    }
+
+        .event-timeline-list::before {
+            content: "";
+            position: absolute;
+            top: 9px;
+            bottom: 12px;
+            left: 6px;
+            width: 2px;
+            background: #e3e9f3;
+        }
+
+    .event-timeline-item {
+        position: relative;
+        padding-bottom: 23px;
+    }
+
+        .event-timeline-item:last-child {
+            padding-bottom: 0;
+        }
+
+    .event-timeline-dot {
+        position: absolute;
+        top: 4px;
+        left: -25px;
+        width: 14px;
+        height: 14px;
+        border: 3px solid #dce6ff;
+        border-radius: 50%;
+        background: #4263eb;
+        z-index: 1;
+    }
+
+    .event-timeline-item.theme-green .event-timeline-dot {
+        border-color: #d7f1e4;
+        background: #16845c;
+    }
+
+    .event-timeline-item.theme-amber .event-timeline-dot {
+        border-color: #fae9c6;
+        background: #b7791f;
+    }
+
+    .event-timeline-item.theme-blue .event-timeline-dot {
+        border-color: #dce6ff;
+        background: #4263eb;
+    }
+
+    .event-timeline-content {
+        padding: 13px 14px;
+        border: 1px solid #edf0f5;
+        border-radius: 9px;
+        background: #fcfdff;
+    }
+
+    .event-timeline-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 12px;
+    }
+
+        .event-timeline-top h3 {
+            color: #35435d;
+            font-size: 12px;
+            font-weight: 800;
+            margin: 0;
+            overflow-wrap: anywhere;
+        }
+
+    .event-timeline-time {
+        flex-shrink: 0;
+        color: #4263eb;
+        font-size: 10px;
+        font-weight: 700;
+    }
+
+    .event-timeline-item.theme-green .event-timeline-time {
+        color: #16845c;
+    }
+
+    .event-timeline-item.theme-amber .event-timeline-time {
+        color: #a16b16;
+    }
+
+    .event-timeline-description {
+        color: #77859b;
+        font-size: 11px;
+        line-height: 1.7;
+        margin: 7px 0 0;
+        white-space: pre-line;
+        overflow-wrap: anywhere;
+    }
+
+    .event-timeline-delete {
+        flex-shrink: 0;
+        padding: 0 4px;
+        border: 0;
+        color: #d64b57;
+        background: transparent;
+        font-size: 14px;
+    }
+
+    .event-timeline-empty {
+        padding: 24px 15px;
+        border: 1px dashed #d9e0ed;
+        border-radius: 9px;
+        color: #8994a8;
+        background: #fcfdff;
+        text-align: center;
+        font-size: 11px;
+        line-height: 1.7;
+    }
+
+    /* SIDEBAR */
+    .event-detail-sidebar {
+        position: sticky;
+        top: 90px;
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+    }
+
+    .event-registration-card {
+        padding: 20px;
+        border: 1px solid #e2e8f5;
+        border-radius: 13px;
+        background: #fff;
+        box-shadow: 0 5px 18px rgba(40,55,90,.055);
+    }
+
+    .event-registration-heading {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        margin-bottom: 15px;
+    }
+
+    .event-registration-heading-icon {
+        width: 36px;
+        height: 36px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 10px;
+        color: #4263eb;
+        background: #edf2ff;
+        font-size: 17px;
+    }
+
+    .event-registration-heading h2 {
+        color: #30405b;
+        font-size: 14px;
+        font-weight: 800;
+        margin: 0;
+    }
+
+    .event-registration-heading small {
+        display: block;
+        color: #8994a8;
+        font-size: 10px;
+        margin-top: 3px;
+    }
+
+    .event-registration-count {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        margin: 14px 0 8px;
+        color: #75839a;
+        font-size: 10px;
+    }
+
+        .event-registration-count strong {
+            color: #35435d;
+            font-size: 12px;
+            font-weight: 800;
+        }
+
+    .event-registration-card .progress {
+        height: 9px;
+        overflow: hidden;
+        border-radius: 20px;
+        background: #e9edf5;
+    }
+
+    .event-registration-card .progress-bar {
+        border-radius: 20px;
+        background: linear-gradient(90deg,#4263eb,#7048e8);
+    }
+
+    .event-registration-helper {
+        color: #8994a8;
+        font-size: 10px;
+        line-height: 1.7;
+        margin: 9px 0 15px;
+    }
+
+    .event-registration-card .btn {
+        width: 100%;
+        min-height: 42px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        padding: 9px 12px;
+        border-radius: 8px;
+        font-size: 11px;
+        font-weight: 750;
+    }
+
+    .event-registration-message {
+        padding: 11px 12px;
+        margin-bottom: 12px;
+        border-radius: 8px;
+        font-size: 11px;
+        line-height: 1.7;
+    }
+
+        .event-registration-message.success {
+            color: #176b47;
+            border: 1px solid #d1efdd;
+            background: #edf9f2;
+        }
+
+        .event-registration-message.warning {
+            color: #865a12;
+            border: 1px solid #f6e5bb;
+            background: #fff8e9;
+        }
+
+        .event-registration-message.neutral {
+            color: #64748b;
+            border: 1px solid #e4e9f1;
+            background: #f6f8fb;
+        }
+
+    .event-sidebar-info {
+        padding: 18px;
+        border: 1px solid #e7ebf3;
+        border-radius: 12px;
+        background: #fff;
+    }
+
+        .event-sidebar-info h3 {
+            color: #35435d;
+            font-size: 12px;
+            font-weight: 800;
+            margin: 0 0 13px;
+        }
+
+    .event-sidebar-info-row {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 9px 0;
+        border-bottom: 1px solid #f0f2f6;
+    }
+
+        .event-sidebar-info-row:last-child {
+            border-bottom: 0;
+            padding-bottom: 0;
+        }
+
+        .event-sidebar-info-row i {
+            width: 17px;
+            flex-shrink: 0;
+            color: #4263eb;
+            font-size: 14px;
+        }
+
+        .event-sidebar-info-row small {
+            display: block;
+            color: #8994a8;
+            font-size: 9px;
+            margin-bottom: 3px;
+        }
+
+        .event-sidebar-info-row strong {
+            display: block;
+            color: #53627b;
+            font-size: 10px;
+            font-weight: 700;
+            line-height: 1.5;
+            overflow-wrap: anywhere;
+        }
+
+    .event-manage-card {
+        padding: 16px;
+        border: 1px solid #e4e9f5;
+        border-radius: 12px;
+        background: #f7f8ff;
+    }
+
+        .event-manage-card h3 {
+            color: #35435d;
+            font-size: 12px;
+            font-weight: 800;
+            margin: 0 0 9px;
+        }
+
+        .event-manage-card p {
+            color: #77859b;
+            font-size: 10px;
+            line-height: 1.7;
+            margin: 0 0 12px;
+        }
+
+        .event-manage-card .btn {
+            width: 100%;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+    /* MODAL */
+    .event-detail-modal .modal-content {
+        border: 0;
+        border-radius: 14px;
+        overflow: hidden;
+        box-shadow: 0 15px 45px rgba(25,39,77,.18);
+    }
+
+    .event-detail-modal .modal-header {
+        color: #fff;
+        background: linear-gradient(110deg,#4263eb,#7048e8);
+    }
+
+    .event-detail-modal .modal-title {
+        color: #fff;
+        font-size: 15px;
+        font-weight: 800;
+    }
+
+    .event-detail-modal .btn-close {
+        filter: brightness(0) invert(1);
+    }
+
+    .event-detail-modal .form-label {
+        color: #45536d;
+        font-size: 11px;
+        font-weight: 750;
+    }
+
+    .event-detail-modal .form-control,
+    .event-detail-modal .form-select {
+        border-radius: 8px;
+        font-size: 12px;
+    }
+
+    @@media (max-width: 991.98px) {
+        .event-detail-grid {
+            grid-template-columns: minmax(0,1fr) 300px;
+        }
+
+        .event-detail-stats {
+            grid-template-columns: repeat(2,minmax(0,1fr));
+        }
+    }
+
+    @@media (max-width: 767.98px) {
+        .event-detail-page {
+            padding-top: 5px;
+        }
+
+        .event-detail-hero {
+            grid-template-columns: 1fr;
+        }
+
+        .event-detail-hero-content {
+            padding: 25px 21px;
+        }
+
+        .event-detail-hero-visual {
+            min-height: 185px;
+        }
+
+            .event-detail-hero-visual img {
+                min-height: 185px;
+                max-height: 220px;
+            }
+
+        .event-detail-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .event-detail-sidebar {
+            position: static;
+        }
+
+        .event-detail-stats {
+            gap: 9px;
+        }
+
+        .event-detail-stat {
+            min-height: 75px;
+            padding: 11px;
+        }
+
+        .event-detail-stat-icon {
+            width: 36px;
+            height: 36px;
+            font-size: 16px;
+        }
+
+        .event-detail-stat strong {
+            font-size: 11px;
+        }
+
+        .event-detail-card {
+            padding: 16px;
+        }
+
+        .event-timeline-top {
+            flex-wrap: wrap;
+        }
+
+        .event-detail-information {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+
+<div class="event-detail-page">
+
+    <a asp-controller="Events"
+       asp-action="Index"
+       class="event-back-link">
+
+        <i class="bi bi-arrow-left"></i>
+        Quay lại danh sách sự kiện
+
+    </a>
+
     @if (TempData["Success"] != null)
     {
-        <div class="alert alert-success alert-dismissible fade show" role="alert">
+        <div class="alert alert-success alert-dismissible fade show">
+            <i class="bi bi-check-circle-fill me-2"></i>
             @TempData["Success"]
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert"
+                    aria-label="Đóng">
+            </button>
         </div>
     }
 
     @if (TempData["Error"] != null)
     {
-        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <div class="alert alert-danger alert-dismissible fade show">
+            <i class="bi bi-exclamation-circle-fill me-2"></i>
             @TempData["Error"]
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert"
+                    aria-label="Đóng">
+            </button>
         </div>
     }
 
-    <div class="card shadow-sm border-0 mt-3">
-        <div class="card-body p-4">
+    <!-- BANNER -->
+    <section class="event-detail-hero">
 
-            <!-- THÔNG TIN CHUNG -->
-            <h5 class="mb-3 fw-bold">Thông tin sự kiện</h5>
+        <div class="event-detail-hero-content">
 
-            <p class="mb-2">
-                <strong>CLB tổ chức:</strong>
-                @e.Club?.Name
+            <div class="event-detail-eyebrow">
+                <i class="bi bi-calendar-event"></i>
+                THÔNG TIN SỰ KIỆN
+            </div>
+
+            <h1>@e.Title</h1>
+
+            <p class="event-detail-hero-description">
+                <i class="bi bi-people-fill me-1"></i>
+                Được tổ chức bởi @(e.Club?.Name ?? "Câu lạc bộ")
             </p>
 
-            <p class="mb-2">
-                <strong>Địa điểm:</strong>
-                @e.Location
-            </p>
+            <div class="event-detail-hero-meta">
 
-            <p class="mb-2">
-                <strong>Loại sự kiện:</strong>
-                @e.Type
-            </p>
+                <span>
+                    <i class="bi bi-geo-alt"></i>
+                    @e.Location
+                </span>
 
-            <p class="mb-2">
-                <strong>Trạng thái:</strong>
-                @if (e.Status == EventStatus.Published)
+                <span>
+                    <i class="bi bi-tag"></i>
+                    @typeText
+                </span>
+
+                <span>
+                    <i class="bi bi-circle-fill" style="font-size:7px"></i>
+                    @statusText
+                </span>
+
+            </div>
+
+        </div>
+
+        <div class="event-detail-hero-visual">
+
+            <img src="~/images/anh1.jpg"
+                 asp-append-version="true"
+                 alt="Hoạt động tình nguyện của sinh viên" />
+
+        </div>
+
+    </section>
+
+    <!-- THÔNG TIN NHANH -->
+    <section class="event-detail-stats">
+
+        <div class="event-detail-stat">
+
+            <div class="event-detail-stat-icon">
+                <i class="bi bi-calendar2-week"></i>
+            </div>
+
+            <div>
+                <small>Ngày bắt đầu</small>
+                <strong>
+                    @e.StartAtUtc.AddHours(7).ToString("dd/MM/yyyy")
+                </strong>
+            </div>
+
+        </div>
+
+        <div class="event-detail-stat">
+
+            <div class="event-detail-stat-icon">
+                <i class="bi bi-geo-alt"></i>
+            </div>
+
+            <div>
+                <small>Địa điểm</small>
+                <strong>@e.Location</strong>
+            </div>
+
+        </div>
+
+        <div class="event-detail-stat">
+
+            <div class="event-detail-stat-icon">
+                <i class="bi bi-people"></i>
+            </div>
+
+            <div>
+                <small>Số lượng đăng ký</small>
+                <strong>@Model.ConfirmedCount / @e.Capacity</strong>
+            </div>
+
+        </div>
+
+        <div class="event-detail-stat">
+
+            <div class="event-detail-stat-icon">
+                <i class="bi bi-award"></i>
+            </div>
+
+            <div>
+                <small>Giờ tình nguyện</small>
+                <strong>@e.VolunteerHours.ToString("0.##") giờ</strong>
+            </div>
+
+        </div>
+
+    </section>
+
+    <!-- NỘI DUNG CHÍNH -->
+    <div class="event-detail-grid">
+
+        <div class="event-detail-main">
+
+            <!-- GIỚI THIỆU -->
+            <section class="event-detail-card">
+
+                <div class="event-detail-card-heading">
+
+                    <div class="event-detail-card-heading-icon">
+                        <i class="bi bi-info-circle"></i>
+                    </div>
+
+                    <div>
+                        <h2>Giới thiệu sự kiện</h2>
+                        <small>Thông tin chung về hoạt động</small>
+                    </div>
+
+                </div>
+
+                <div class="event-detail-description">
+                    @(string.IsNullOrWhiteSpace(e.Description)
+                        ? "Ban tổ chức chưa cập nhật mô tả cho sự kiện này."
+                        : e.Description)
+                </div>
+
+                <div class="event-detail-information">
+
+                    <div class="event-detail-information-item">
+                        <small>Câu lạc bộ tổ chức</small>
+                        <strong>@(e.Club?.Name ?? "Chưa cập nhật")</strong>
+                    </div>
+
+                    <div class="event-detail-information-item">
+                        <small>Loại sự kiện</small>
+                        <strong>@typeText</strong>
+                    </div>
+
+                    <div class="event-detail-information-item">
+                        <small>Thời gian bắt đầu</small>
+                        <strong>
+                            @e.StartAtUtc.AddHours(7).ToString("HH:mm - dd/MM/yyyy")
+                        </strong>
+                    </div>
+
+                    <div class="event-detail-information-item">
+                        <small>Thời gian kết thúc</small>
+                        <strong>
+                            @e.EndAtUtc.AddHours(7).ToString("HH:mm - dd/MM/yyyy")
+                        </strong>
+                    </div>
+
+                    <div class="event-detail-information-item">
+                        <small>Hạn đăng ký</small>
+                        <strong>
+                            @e.RegistrationDeadlineUtc.AddHours(7).ToString("HH:mm - dd/MM/yyyy")
+                        </strong>
+                    </div>
+
+                    <div class="event-detail-information-item">
+                        <small>Trạng thái</small>
+                        <strong>
+                            <span class="event-status-badge @statusClass">
+                                <i class="bi bi-circle-fill" style="font-size:6px"></i>
+                                @statusText
+                            </span>
+                        </strong>
+                    </div>
+
+                </div>
+
+            </section>
+
+            <!-- LỘ TRÌNH -->
+            <section class="event-detail-card">
+
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+
+                    <div class="event-detail-card-heading mb-0">
+
+                        <div class="event-detail-card-heading-icon">
+                            <i class="bi bi-signpost-split"></i>
+                        </div>
+
+                        <div>
+                            <h2>Lộ trình và hoạt động</h2>
+                            <small>Các mốc hoạt động chi tiết của sự kiện</small>
+                        </div>
+
+                    </div>
+
+                    @if (Model.CanManage)
+                    {
+                        <button type="button"
+                                class="btn btn-sm btn-outline-primary rounded-pill px-3"
+                                data-bs-toggle="modal"
+                                data-bs-target="#addTimelineModal">
+
+                            <i class="bi bi-plus-lg me-1"></i>
+                            Thêm mốc
+
+                        </button>
+                    }
+
+                </div>
+
+                @if (e.Timelines != null && e.Timelines.Any())
                 {
-                    <span class="badge bg-success">Đã công bố</span>
-                }
-                else if (e.Status == EventStatus.Draft)
-                {
-                    <span class="badge bg-secondary">Bản nháp</span>
-                }
-                else if (e.Status == EventStatus.PendingApproval)
-                {
-                    <span class="badge bg-warning text-dark">Chờ duyệt</span>
-                }
-                else if (e.Status == EventStatus.Completed)
-                {
-                    <span class="badge bg-info text-dark">Đã kết thúc</span>
-                }
-                else if (e.Status == EventStatus.Cancelled)
-                {
-                    <span class="badge bg-danger">Đã hủy</span>
+                    <div class="event-timeline-list">
+
+                        @foreach (var item in e.Timelines
+                            .OrderBy(t => t.SortOrder)
+                            .ThenBy(t => t.Id))
+                        {
+                            var theme = string.IsNullOrWhiteSpace(item.ColorTheme)
+                                ? "blue"
+                                : item.ColorTheme.ToLowerInvariant();
+
+                            <div class="event-timeline-item theme-@theme">
+
+                                <span class="event-timeline-dot"></span>
+
+                                <div class="event-timeline-content">
+
+                                    <div class="event-timeline-top">
+
+                                        <h3>@item.Title</h3>
+
+                                        <div class="d-flex align-items-center gap-2">
+
+                                            <span class="event-timeline-time">
+                                                @item.TimeLabel
+                                            </span>
+
+                                            @if (Model.CanManage)
+                                            {
+                                                <form asp-controller="Events"
+                                                      asp-action="DeleteTimeline"
+                                                      method="post"
+                                                      class="m-0"
+                                                      onsubmit="return confirm('Bạn có chắc muốn xóa mốc hoạt động này?');">
+
+                                                    @Html.AntiForgeryToken()
+
+                                                    <input type="hidden"
+                                                           name="id"
+                                                           value="@item.Id" />
+
+                                                    <input type="hidden"
+                                                           name="eventId"
+                                                           value="@e.Id" />
+
+                                                    <button type="submit"
+                                                            class="event-timeline-delete"
+                                                            title="Xóa mốc hoạt động">
+
+                                                        <i class="bi bi-trash3"></i>
+
+                                                    </button>
+
+                                                </form>
+                                            }
+
+                                        </div>
+
+                                    </div>
+
+                                    @if (!string.IsNullOrWhiteSpace(item.Description))
+                                    {
+                                        <p class="event-timeline-description">
+                                            @item.Description
+                                        </p>
+                                    }
+
+                                </div>
+
+                            </div>
+                        }
+
+                    </div>
                 }
                 else
                 {
-                    <span class="badge bg-primary">@e.Status</span>
-                }
-            </p>
+                    <div class="event-timeline-empty">
 
-            <hr />
+                        <i class="bi bi-calendar2-minus fs-4 d-block mb-2"></i>
 
-            <!-- THỜI GIAN SỰ KIỆN -->
-            <h5 class="mb-3 fw-bold">Thời gian tổ chức</h5>
+                        Chưa có thông tin lộ trình chi tiết cho sự kiện này.
 
-            <p class="mb-2">
-                <strong>Bắt đầu:</strong>
-                @(e.StartAtUtc.AddHours(7).ToString("dd/MM/yyyy HH:mm"))
-            </p>
-
-            <p class="mb-2">
-                <strong>Kết thúc:</strong>
-                @(e.EndAtUtc.AddHours(7).ToString("dd/MM/yyyy HH:mm"))
-            </p>
-
-            <p class="mb-2">
-                <strong>Hạn đăng ký:</strong>
-                @(e.RegistrationDeadlineUtc.AddHours(7).ToString("dd/MM/yyyy HH:mm"))
-            </p>
-
-            <hr />
-
-            <!-- THÔNG TIN THAM GIA -->
-            <h5 class="mb-3 fw-bold">Thông tin tham gia</h5>
-
-            <p class="mb-2">
-                <strong>Số lượng đã đăng ký:</strong>
-                <span class="badge bg-primary">@Model.ConfirmedCount / @e.Capacity</span>
-            </p>
-
-            <p class="mb-2">
-                <strong>Giờ tình nguyện:</strong>
-                @(e.VolunteerHours.ToString("0.##")) giờ
-            </p>
-
-            <p class="mb-2">
-                <strong>Mô tả:</strong>
-            </p>
-
-            <p class="text-secondary">
-                @(string.IsNullOrWhiteSpace(e.Description) ? "Chưa có mô tả." : e.Description)
-            </p>
-
-            <hr />
-
-            <!-- CHỨC NĂNG ĐĂNG KÝ SỰ KIỆN -->
-            <h5 class="mb-3 fw-bold">Đăng ký tham gia</h5>
-
-            @if (User.Identity?.IsAuthenticated != true)
-            {
-                <a asp-area="Identity"
-                   asp-page="/Account/Login"
-                   asp-route-returnUrl="@Context.Request.Path"
-                   class="btn btn-primary">
-                    Đăng nhập để đăng ký
-                </a>
-            }
-            else
-            {
-                @if (Model.MyRegistrationStatus == RegistrationStatus.Confirmed)
-                {
-                    <div class="alert alert-success d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
-                        <span><i class="bi bi-check-circle-fill me-2"></i>Bạn đã đăng ký tham gia sự kiện thành công.</span>
-                        @if (registrationOpen)
+                        @if (Model.CanManage)
                         {
-                            <form asp-controller="EventRegistrations" asp-action="Cancel" method="post" class="m-0">
-                                @Html.AntiForgeryToken()
-                                <input type="hidden" name="eventId" value="@e.Id" />
-                                <button type="submit" class="btn btn-outline-danger btn-sm" onclick="return confirm('Bạn chắc chắn muốn hủy đăng ký sự kiện này?')">
-                                    Hủy đăng ký
-                                </button>
-                            </form>
+                            <div class="mt-2">
+                                Bạn có thể thêm các mốc hoạt động bằng nút phía trên.
+                            </div>
                         }
-                    </div>
-                }
-                else if (Model.MyRegistrationStatus == RegistrationStatus.Waitlisted)
-                {
-                    <div class="alert alert-warning d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
-                        <span><i class="bi bi-clock-history me-2"></i>Sự kiện đã đủ chỗ. Bạn đang ở trong <strong>Danh sách chờ</strong>.</span>
-                        @if (registrationOpen)
-                        {
-                            <form asp-controller="EventRegistrations" asp-action="Cancel" method="post" class="m-0">
-                                @Html.AntiForgeryToken()
-                                <input type="hidden" name="eventId" value="@e.Id" />
-                                <button type="submit" class="btn btn-outline-secondary btn-sm" onclick="return confirm('Bạn có chắc muốn rút khỏi danh sách chờ?')">
-                                    Rút khỏi danh sách chờ
-                                </button>
-                            </form>
-                        }
+
                     </div>
                 }
 
-                @if (registrationOpen && !registered)
-                {
-                    <form asp-controller="EventRegistrations" asp-action="Register" method="post">
-                        @Html.AntiForgeryToken()
-                        <input type="hidden" name="eventId" value="@e.Id" />
+            </section>
 
-                        @if (isFull)
-                        {
-                            <button type="submit" class="btn btn-warning fw-bold text-dark w-100 py-2">
-                                <i class="bi bi-person-plus me-1"></i> Sự kiện đã hết chỗ - Đăng ký vào Danh sách chờ
-                            </button>
-                        }
-                        else
-                        {
-                            <button type="submit" class="btn btn-primary fw-bold w-100 py-2">
-                                <i class="bi bi-check2-circle me-1"></i> Đăng ký tham gia ngay
-                            </button>
-                        }
-                    </form>
-                }
-
-                @if (!registrationOpen && !registered)
-                {
-                    <div class="alert alert-secondary mb-0">
-                        Sự kiện hiện không mở đăng ký.
-                    </div>
-                }
-            }
-
-            <!-- CHỨC NĂNG ĐIỂM DANH QR -->
-            @if (e.Status == EventStatus.Published)
+            <!-- QUẢN LÝ ĐIỂM DANH -->
+            @if (e.Status == EventStatus.Published ||
+                 e.Status == EventStatus.InProgress)
             {
-                <hr />
-
-                <h5 class="mb-3 fw-bold">Quản lý điểm danh</h5>
-
                 @if (Model.CanManage)
                 {
-                    <div class="alert alert-info mb-3">
-                        Admin hoặc Ban chủ nhiệm CLB có quyền mở phiên điểm danh cho sự kiện này.
-                    </div>
+                    <section class="event-manage-card">
 
-                    <form asp-controller="CheckIn" asp-action="CreateSession" method="post">
-                        @Html.AntiForgeryToken()
-                        <input type="hidden" name="eventId" value="@e.Id" />
-                        <button type="submit" class="btn btn-success">
-                            <i class="bi bi-qr-code"></i> Tạo mã QR điểm danh
-                        </button>
-                    </form>
-                }
-                else if (User.Identity?.IsAuthenticated == true)
-                {
-                    <div class="alert alert-secondary mb-0">
-                        Bạn không có quyền quản lý điểm danh của sự kiện này.
-                    </div>
+                        <h3>
+                            <i class="bi bi-qr-code text-primary me-2"></i>
+                            Quản lý điểm danh
+                        </h3>
+
+                        <p>
+                            Bạn có quyền mở phiên điểm danh và tạo mã QR
+                            cho sinh viên tham gia sự kiện này.
+                        </p>
+
+                        <form asp-controller="CheckIn"
+                              asp-action="CreateSession"
+                              method="post">
+
+                            @Html.AntiForgeryToken()
+
+                            <input type="hidden"
+                                   name="eventId"
+                                   value="@e.Id" />
+
+                            <button type="submit"
+                                    class="btn btn-success">
+
+                                <i class="bi bi-qr-code-scan me-1"></i>
+                                Tạo phiên điểm danh QR
+
+                            </button>
+
+                        </form>
+
+                    </section>
                 }
             }
 
+        </div>
 
-            <!-- CHỨC NĂNG ĐIỂM DANH QR -->
-            @if (e.Status == EventStatus.Published || e.Status == EventStatus.InProgress)
-            {
-                <hr />
+        <!-- SIDEBAR -->
+        <aside class="event-detail-sidebar">
 
-                <h5 class="mb-3">Quản lý điểm danh</h5>
+            <!-- ĐĂNG KÝ -->
+            <section class="event-registration-card">
 
-                @if (isAdmin || isManager)
-                {
-                    <div class="alert alert-info">
-                        Ban quản lý có thể tạo phiên điểm danh và mã QR cho sự kiện này.
+                <div class="event-registration-heading">
+
+                    <div class="event-registration-heading-icon">
+                        <i class="bi bi-person-plus"></i>
                     </div>
 
-                    <form asp-controller="CheckIn"
-                          asp-action="CreateSession"
+                    <div>
+                        <h2>Đăng ký tham gia</h2>
+                        <small>Tham gia hoạt động cùng câu lạc bộ</small>
+                    </div>
+
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center mb-3">
+
+                    <span class="text-muted" style="font-size:10px">
+                        Trạng thái sự kiện
+                    </span>
+
+                    <span class="event-status-badge @statusClass">
+                        @statusText
+                    </span>
+
+                </div>
+
+                <div class="event-registration-count">
+
+                    <span>Số lượng đã đăng ký</span>
+
+                    <strong>
+                        @Model.ConfirmedCount / @e.Capacity
+                    </strong>
+
+                </div>
+
+                <div class="progress">
+
+                    <div class="progress-bar"
+                         role="progressbar"
+                         style="width: @progressPercent%;"
+                         aria-valuenow="@progressPercent"
+                         aria-valuemin="0"
+                         aria-valuemax="100">
+                    </div>
+
+                </div>
+
+                <p class="event-registration-helper">
+                    @if (isFull)
+                    {
+                        <text>
+                            Sự kiện đã đủ số lượng đăng ký chính thức.
+                            Bạn có thể đăng ký vào danh sách chờ nếu còn mở đăng ký.
+                        </text>
+                    }
+                    else
+                    {
+                        <text>
+                            Còn @(Math.Max(0, e.Capacity - Model.ConfirmedCount))
+                            vị trí theo chỉ tiêu đăng ký hiện tại.
+                        </text>
+                    }
+                </p>
+
+                @if (User.Identity?.IsAuthenticated != true)
+                {
+                    <a asp-area="Identity"
+                       asp-page="/Account/Login"
+                       asp-route-returnUrl="@returnUrl"
+                       class="btn btn-primary">
+
+                        <i class="bi bi-box-arrow-in-right"></i>
+                        Đăng nhập để đăng ký
+
+                    </a>
+                }
+                else
+                {
+                    @if (Model.MyRegistrationStatus == RegistrationStatus.Confirmed)
+                    {
+                        <div class="event-registration-message success">
+
+                            <i class="bi bi-check-circle-fill me-1"></i>
+                            Bạn đã đăng ký tham gia sự kiện thành công.
+
+                        </div>
+
+                        @if (registrationOpen)
+                        {
+                            <form asp-controller="EventRegistrations"
+                                  asp-action="Cancel"
+                                  method="post"
+                                  onsubmit="return confirm('Bạn chắc chắn muốn hủy đăng ký sự kiện này?');">
+
+                                @Html.AntiForgeryToken()
+
+                                <input type="hidden"
+                                       name="eventId"
+                                       value="@e.Id" />
+
+                                <button type="submit"
+                                        class="btn btn-outline-danger">
+
+                                    <i class="bi bi-x-circle"></i>
+                                    Hủy đăng ký
+
+                                </button>
+
+                            </form>
+                        }
+                    }
+
+                    @if (Model.MyRegistrationStatus == RegistrationStatus.Waitlisted)
+                    {
+                        <div class="event-registration-message warning">
+
+                            <i class="bi bi-hourglass-split me-1"></i>
+                            Bạn đang nằm trong danh sách chờ của sự kiện.
+
+                        </div>
+
+                        @if (registrationOpen)
+                        {
+                            <form asp-controller="EventRegistrations"
+                                  asp-action="Cancel"
+                                  method="post"
+                                  onsubmit="return confirm('Bạn có chắc muốn rút khỏi danh sách chờ?');">
+
+                                @Html.AntiForgeryToken()
+
+                                <input type="hidden"
+                                       name="eventId"
+                                       value="@e.Id" />
+
+                                <button type="submit"
+                                        class="btn btn-outline-secondary">
+
+                                    <i class="bi bi-x-circle"></i>
+                                    Rút khỏi danh sách chờ
+
+                                </button>
+
+                            </form>
+                        }
+                    }
+
+                    @if (registrationOpen && !registered)
+                    {
+                        <form asp-controller="EventRegistrations"
+                              asp-action="Register"
+                              method="post">
+
+                            @Html.AntiForgeryToken()
+
+                            <input type="hidden"
+                                   name="eventId"
+                                   value="@e.Id" />
+
+                            @if (isFull)
+                            {
+                                <button type="submit"
+                                        class="btn btn-warning text-dark">
+
+                                    <i class="bi bi-hourglass-split"></i>
+                                    Đăng ký vào danh sách chờ
+
+                                </button>
+                            }
+                            else
+                            {
+                                <button type="submit"
+                                        class="btn btn-primary">
+
+                                    <i class="bi bi-check2-circle"></i>
+                                    Đăng ký tham gia ngay
+
+                                </button>
+                            }
+
+                        </form>
+                    }
+
+                    @if (!registrationOpen && !registered)
+                    {
+                        <div class="event-registration-message neutral">
+
+                            <i class="bi bi-info-circle me-1"></i>
+                            Sự kiện hiện không mở đăng ký.
+
+                        </div>
+                    }
+                }
+
+            </section>
+
+            <!-- THÔNG TIN NHANH -->
+            <section class="event-sidebar-info">
+
+                <h3>
+                    <i class="bi bi-card-list text-primary me-2"></i>
+                    Thông tin nhanh
+                </h3>
+
+                <div class="event-sidebar-info-row">
+
+                    <i class="bi bi-people"></i>
+
+                    <div>
+                        <small>Đơn vị tổ chức</small>
+                        <strong>@(e.Club?.Name ?? "Chưa cập nhật")</strong>
+                    </div>
+
+                </div>
+
+                <div class="event-sidebar-info-row">
+
+                    <i class="bi bi-clock"></i>
+
+                    <div>
+                        <small>Bắt đầu</small>
+                        <strong>
+                            @e.StartAtUtc.AddHours(7).ToString("HH:mm - dd/MM/yyyy")
+                        </strong>
+                    </div>
+
+                </div>
+
+                <div class="event-sidebar-info-row">
+
+                    <i class="bi bi-calendar-check"></i>
+
+                    <div>
+                        <small>Kết thúc</small>
+                        <strong>
+                            @e.EndAtUtc.AddHours(7).ToString("HH:mm - dd/MM/yyyy")
+                        </strong>
+                    </div>
+
+                </div>
+
+                <div class="event-sidebar-info-row">
+
+                    <i class="bi bi-hourglass-split"></i>
+
+                    <div>
+                        <small>Hạn đăng ký</small>
+                        <strong>
+                            @e.RegistrationDeadlineUtc.AddHours(7).ToString("HH:mm - dd/MM/yyyy")
+                        </strong>
+                    </div>
+
+                </div>
+
+                <div class="event-sidebar-info-row">
+
+                    <i class="bi bi-geo-alt"></i>
+
+                    <div>
+                        <small>Địa điểm</small>
+                        <strong>@e.Location</strong>
+                    </div>
+
+                </div>
+
+                <div class="event-sidebar-info-row">
+
+                    <i class="bi bi-award"></i>
+
+                    <div>
+                        <small>Giờ tình nguyện</small>
+                        <strong>@e.VolunteerHours.ToString("0.##") giờ</strong>
+                    </div>
+
+                </div>
+
+            </section>
+
+        </aside>
+
+    </div>
+
+    <!-- MODAL THÊM MỐC LỘ TRÌNH -->
+    @if (Model.CanManage)
+    {
+        <div class="modal fade event-detail-modal"
+             id="addTimelineModal"
+             tabindex="-1"
+             aria-hidden="true">
+
+            <div class="modal-dialog modal-dialog-centered">
+
+                <div class="modal-content">
+
+                    <form asp-controller="Events"
+                          asp-action="AddTimeline"
                           method="post">
 
                         @Html.AntiForgeryToken()
 
-                        <input type="hidden"
-                               name="eventId"
-                               value="@e.Id" />
+                        <div class="modal-header">
 
-                        <button type="submit" class="btn btn-success">
-                            <i class="bi bi-qr-code"></i>
-                            Tạo mã QR điểm danh
-                        </button>
+                            <h5 class="modal-title">
+                                <i class="bi bi-signpost-split me-2"></i>
+                                Thêm mốc hoạt động
+                            </h5>
+
+                            <button type="button"
+                                    class="btn-close"
+                                    data-bs-dismiss="modal"
+                                    aria-label="Đóng">
+                            </button>
+
+                        </div>
+
+                        <div class="modal-body">
+
+                            <input type="hidden"
+                                   name="EventId"
+                                   value="@e.Id" />
+
+                            <div class="mb-3">
+
+                                <label class="form-label">
+                                    Tiêu đề hoạt động
+                                    <span class="text-danger">*</span>
+                                </label>
+
+                                <input type="text"
+                                       name="Title"
+                                       class="form-control"
+                                       maxlength="200"
+                                       required
+                                       placeholder="VD: Tập huấn kỹ năng" />
+
+                            </div>
+
+                            <div class="mb-3">
+
+                                <label class="form-label">
+                                    Mốc thời gian
+                                    <span class="text-danger">*</span>
+                                </label>
+
+                                <input type="text"
+                                       name="TimeLabel"
+                                       class="form-control"
+                                       maxlength="100"
+                                       required
+                                       placeholder="VD: 21/12/2026 - 08:00" />
+
+                            </div>
+
+                            <div class="mb-3">
+
+                                <label class="form-label">
+                                    Màu điểm nhấn
+                                </label>
+
+                                <select name="ColorTheme"
+                                        class="form-select">
+
+                                    <option value="blue">Xanh dương</option>
+                                    <option value="green">Xanh lá</option>
+                                    <option value="amber">Vàng cam</option>
+
+                                </select>
+
+                            </div>
+
+                            <div class="mb-3">
+
+                                <label class="form-label">
+                                    Mô tả chi tiết
+                                </label>
+
+                                <textarea name="Description"
+                                          class="form-control"
+                                          rows="3"
+                                          maxlength="1000"
+                                          placeholder="Nhập nội dung hoạt động..."></textarea>
+
+                            </div>
+
+                        </div>
+
+                        <div class="modal-footer">
+
+                            <button type="button"
+                                    class="btn btn-light"
+                                    data-bs-dismiss="modal">
+
+                                Hủy
+
+                            </button>
+
+                            <button type="submit"
+                                    class="btn btn-primary">
+
+                                <i class="bi bi-check2 me-1"></i>
+                                Lưu mốc hoạt động
+
+                            </button>
+
+                        </div>
+
                     </form>
-                }
-            }
 
+                </div>
 
-            <hr />
+            </div>
 
-            <!-- QUAY LẠI DANH SÁCH -->
-            <a asp-controller="Events" asp-action="Index" class="btn btn-secondary">
-                Quay lại danh sách
-            </a>
         </div>
-    </div>
+    }
+
 </div>

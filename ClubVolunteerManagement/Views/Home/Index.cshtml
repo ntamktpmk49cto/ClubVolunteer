@@ -1,208 +1,1330 @@
 ﻿@model IEnumerable<ClubVolunteerManagement.Models.Post>
+@using ClubVolunteerManagement.Models
+
 @{
     ViewData["Title"] = "Bảng tin Sự kiện";
+
     var currentUserId = ViewBag.CurrentUserId as string;
-    var availableEvents = ViewBag.AvailableEvents as List<ClubVolunteerManagement.Models.Event> ?? new List<ClubVolunteerManagement.Models.Event>();
+
+    var availableEvents =
+        ViewBag.AvailableEvents as List<Event>
+        ?? new List<Event>();
+
     var canPost = availableEvents.Any();
 }
 
-<div class="container py-3" style="max-width: 680px;">
+<style>
+    .feed-page {
+        max-width: 850px;
+        margin: 0 auto;
+        padding: 10px 0 35px;
+    }
 
-    <!-- 1. KHUNG TẠO BÀI ĐĂNG SỰ KIỆN (CHỈ DÀNH CHO ADMIN / CHỦ NHIỆM) -->
-    <div class="card shadow-sm mb-4 border-0 rounded-3">
-        <div class="card-body">
-            <div class="d-flex align-items-center gap-2">
-                <img src="https://via.placeholder.com/40" class="rounded-circle border" width="40" height="40">
-                @if (canPost)
-                {
-                    <button type="button" 
-                            class="btn btn-light w-100 text-start rounded-pill text-muted px-3 border-0" 
-                            data-bs-toggle="modal" 
-                            data-bs-target="#createPostModal" 
-                            style="height: 40px; background-color: #f0f2f5 !important;">
-                        Đăng bài giới thiệu sự kiện mới...
-                    </button>
-                }
-                else
-                {
-                    <button type="button" class="btn btn-light w-100 text-start rounded-pill text-muted px-3 border-0" disabled style="height: 40px; background-color: #f0f2f5 !important;">
-                        Góc đăng bài sự kiện dành cho Ban chủ nhiệm CLB
-                    </button>
-                }
-            </div>
-        </div>
+    .feed-intro {
+        margin-bottom: 20px;
+    }
+
+        .feed-intro h2 {
+            color: #293750;
+            font-size: 24px;
+            font-weight: 800;
+            margin-bottom: 5px;
+        }
+
+        .feed-intro p {
+            color: #8792a5;
+            font-size: 12px;
+            margin: 0;
+        }
+
+    .feed-create-card,
+    .feed-post {
+        border: 1px solid #e7ebf3;
+        border-radius: 13px;
+        background: #fff;
+        box-shadow: 0 3px 14px rgba(40,55,90,.045);
+        overflow: hidden;
+    }
+
+    .feed-create-card {
+        margin-bottom: 20px;
+        padding: 16px;
+    }
+
+    .feed-create-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .feed-avatar {
+        width: 43px;
+        height: 43px;
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        color: white;
+        background: linear-gradient(135deg,#4263eb,#7950f2);
+        font-weight: 750;
+        font-size: 15px;
+    }
+
+    .feed-create-trigger {
+        width: 100%;
+        min-height: 43px;
+        padding: 10px 16px;
+        border: 1px solid #e8edf5;
+        border-radius: 25px;
+        color: #7d899d;
+        background: #f6f8fc;
+        text-align: left;
+        font-size: 12px;
+        transition: all .2s ease;
+    }
+
+        .feed-create-trigger:hover {
+            border-color: #cbd5f4;
+            background: #f0f3ff;
+            color: #4263eb;
+        }
+
+    .feed-create-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 14px;
+        padding-top: 12px;
+        border-top: 1px solid #edf0f5;
+    }
+
+        .feed-create-footer small {
+            color: #8792a5;
+            font-size: 11px;
+        }
+
+        /* Chỉ tô xanh icon ở phần hướng dẫn bên trái */
+        .feed-create-footer > small i {
+            color: #4263eb;
+        }
+
+        /* Icon trong nút tạo bài viết luôn có màu trắng */
+        .feed-create-footer .btn-primary i {
+            color: #fff !important;
+        }
+
+    .feed-post {
+        margin-bottom: 18px;
+        scroll-margin-top: 100px;
+    }
+
+    .feed-post-header {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        padding: 17px 18px 10px;
+    }
+
+    .feed-post-user {
+        min-width: 0;
+    }
+
+        .feed-post-user strong {
+            display: block;
+            color: #30405b;
+            font-size: 13px;
+            font-weight: 750;
+            overflow-wrap: anywhere;
+        }
+
+        .feed-post-user small {
+            display: block;
+            color: #9aa4b5;
+            font-size: 10px;
+            margin-top: 3px;
+        }
+
+    .feed-post-content {
+        color: #44516a;
+        font-size: 13px;
+        line-height: 1.8;
+        padding: 5px 18px 15px;
+        white-space: pre-line;
+        overflow-wrap: anywhere;
+    }
+
+    .feed-post-image {
+        display: block;
+        width: 100%;
+        max-height: 440px;
+        object-fit: cover;
+        background: #f3f5fa;
+    }
+
+    .feed-event {
+        margin: 13px 16px 15px;
+        padding: 17px;
+        border: 1px solid #e0e7fa;
+        border-radius: 10px;
+        background: linear-gradient(135deg,#f8faff,#f1f4ff);
+    }
+
+    .feed-event-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 9px;
+        border-radius: 5px;
+        color: #365ac4;
+        background: #e5edff;
+        font-size: 10px;
+        font-weight: 750;
+        margin-bottom: 10px;
+    }
+
+    .feed-event h5 {
+        color: #304caa;
+        font-size: 16px;
+        font-weight: 750;
+        margin-bottom: 12px;
+        overflow-wrap: anywhere;
+    }
+
+    .feed-event-info {
+        display: grid;
+        gap: 7px;
+        color: #66758d;
+        font-size: 11px;
+    }
+
+        .feed-event-info i {
+            width: 17px;
+            color: #4263eb;
+        }
+
+    .feed-registration {
+        margin-top: 13px;
+    }
+
+        .feed-registration .btn {
+            width: 100%;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 10px 12px;
+        }
+
+    .feed-progress {
+        margin-top: 14px;
+    }
+
+    .feed-progress-label {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        color: #7a879c;
+        font-size: 10px;
+        margin-bottom: 6px;
+    }
+
+    .feed-progress .progress {
+        height: 7px;
+        border-radius: 20px;
+        background: #e4eaf4;
+    }
+
+    .feed-event-warning {
+        padding: 9px 11px;
+        margin-top: 12px;
+        color: #8c611c;
+        background: #fff7e7;
+        border: 1px solid #f4e1b9;
+        border-radius: 7px;
+        font-size: 10px;
+        line-height: 1.6;
+    }
+
+    /* Thống kê lượt tương tác */
+    .feed-interaction-summary {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 18px;
+        color: #8994a8;
+        font-size: 11px;
+    }
+
+    .feed-like-count {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+        .feed-like-count i {
+            color: #4263eb;
+            font-size: 13px;
+        }
+
+    .feed-interaction-actions {
+        display: grid;
+        grid-template-columns: repeat(3,minmax(0,1fr));
+        gap: 5px;
+        padding: 7px 14px;
+        margin: 0 12px;
+        border-top: 1px solid #edf0f5;
+        border-bottom: 1px solid #edf0f5;
+    }
+
+    .feed-action-form {
+        display: block;
+        margin: 0;
+    }
+
+    .feed-action-button {
+        width: 100%;
+        min-height: 38px;
+        border: 0;
+        border-radius: 7px;
+        color: #78859a;
+        background: transparent;
+        font-size: 11px;
+        font-weight: 700;
+        transition: all .16s ease;
+    }
+
+        .feed-action-button:hover {
+            color: #4263eb;
+            background: #f1f4ff;
+        }
+
+        .feed-action-button.liked {
+            color: #4263eb;
+        }
+
+        .feed-action-button i {
+            margin-right: 5px;
+            font-size: 14px;
+        }
+
+    .feed-comments {
+        padding: 13px 17px 16px;
+    }
+
+    .feed-comments-heading {
+        color: #5e6e87;
+        font-size: 11px;
+        font-weight: 750;
+        margin-bottom: 12px;
+    }
+
+    .feed-comment-list {
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+        margin-bottom: 12px;
+    }
+
+    .feed-comment {
+        display: flex;
+        gap: 9px;
+        align-items: flex-start;
+    }
+
+    .feed-comment-avatar {
+        width: 29px;
+        height: 29px;
+        flex-shrink: 0;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        border-radius: 50%;
+        color: #4263eb;
+        background: #edf2ff;
+        font-size: 11px;
+        font-weight: 750;
+    }
+
+    .feed-comment-body {
+        flex: 1;
+        min-width: 0;
+        padding: 8px 11px;
+        border-radius: 9px;
+        background: #f6f8fc;
+    }
+
+        .feed-comment-body strong {
+            display: block;
+            color: #46536b;
+            font-size: 11px;
+            font-weight: 750;
+            margin-bottom: 3px;
+        }
+
+        .feed-comment-body p {
+            color: #67758b;
+            font-size: 11px;
+            line-height: 1.6;
+            margin: 0;
+            white-space: pre-line;
+            overflow-wrap: anywhere;
+        }
+
+        .feed-comment-body small {
+            display: block;
+            color: #a1aabb;
+            font-size: 9px;
+            margin-top: 5px;
+        }
+
+    .feed-no-comments {
+        color: #9aa4b5;
+        font-size: 11px;
+        margin-bottom: 11px;
+    }
+
+    .feed-comment-form {
+        display: flex;
+        align-items: flex-end;
+        gap: 8px;
+    }
+
+    .feed-comment-input {
+        flex: 1;
+        min-height: 40px !important;
+        max-height: 100px;
+        resize: vertical;
+        border-radius: 9px !important;
+        font-size: 11px !important;
+        padding: 10px 12px;
+    }
+
+    .feed-comment-submit {
+        width: 40px;
+        height: 40px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+        flex-shrink: 0;
+    }
+
+    .feed-login-hint {
+        color: #8994a8;
+        font-size: 11px;
+    }
+
+        .feed-login-hint a {
+            font-weight: 700;
+        }
+
+    .feed-empty {
+        padding: 55px 20px;
+        border: 1px dashed #dbe2ed;
+        border-radius: 13px;
+        background: #fff;
+        text-align: center;
+        color: #8792a5;
+    }
+
+        .feed-empty i {
+            display: block;
+            margin-bottom: 12px;
+            color: #4263eb;
+            font-size: 34px;
+        }
+
+        .feed-empty h5 {
+            color: #30405b;
+            font-size: 15px;
+            font-weight: 750;
+        }
+
+    .feed-toast {
+        z-index: 1100;
+        border: 1px solid #e8edf5;
+        border-radius: 10px;
+        box-shadow: 0 8px 25px rgba(30,45,80,.15);
+    }
+
+    .feed-modal .modal-content {
+        border-radius: 14px;
+        overflow: hidden;
+    }
+
+    .feed-modal .modal-header {
+        background: linear-gradient(110deg,#4263eb,#7048e8);
+        color: white;
+    }
+
+    .feed-modal .modal-title {
+        color: white;
+        font-weight: 750;
+    }
+
+    .feed-modal .btn-close {
+        filter: brightness(0) invert(1);
+    }
+
+    @@media (max-width: 575.98px) {
+        .feed-page {
+            padding-top: 3px;
+        }
+
+        .feed-intro h2 {
+            font-size: 21px;
+        }
+
+        .feed-post-header {
+            padding-left: 13px;
+            padding-right: 13px;
+        }
+
+        .feed-post-content {
+            padding-left: 13px;
+            padding-right: 13px;
+        }
+
+        .feed-event {
+            margin-left: 10px;
+            margin-right: 10px;
+            padding: 13px;
+        }
+
+        .feed-interaction-summary {
+            padding-left: 13px;
+            padding-right: 13px;
+        }
+
+        .feed-comments {
+            padding-left: 13px;
+            padding-right: 13px;
+        }
+    }
+</style>
+
+<div class="feed-page">
+
+    <!-- TIÊU ĐỀ -->
+    <div class="feed-intro">
+
+        <div class="page-eyebrow">CỘNG ĐỒNG CÂU LẠC BỘ</div>
+
+        <h2>
+            <i class="bi bi-newspaper text-primary me-2"></i>
+            Bảng tin sự kiện
+        </h2>
+
+        <p>
+            Cập nhật thông báo và hoạt động mới nhất từ các câu lạc bộ.
+        </p>
+
     </div>
 
-    <!-- 2. BẢNG TIN SỰ KIỆN -->
-    <div class="posts-feed d-flex flex-column gap-3">
-        @if (Model != null && Model.Any())
-        {
-            @foreach (var post in Model)
+    <!-- THÔNG BÁO -->
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success">
+            <i class="bi bi-check-circle-fill me-2"></i>
+            @TempData["Success"]
+        </div>
+    }
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger">
+            <i class="bi bi-exclamation-circle-fill me-2"></i>
+            @TempData["Error"]
+        </div>
+    }
+
+    @if (TempData["Info"] != null)
+    {
+        <div class="alert alert-info">
+            @TempData["Info"]
+        </div>
+    }
+
+    <!-- KHUNG TẠO BÀI ĐĂNG -->
+    <div class="feed-create-card">
+
+        <div class="feed-create-row">
+
+            <div class="feed-avatar">
+                <i class="bi bi-person-fill"></i>
+            </div>
+
+            @if (canPost)
             {
-                var ev = post.Event;
-                if (ev == null) continue;
+                <button type="button"
+                        class="feed-create-trigger"
+                        data-bs-toggle="modal"
+                        data-bs-target="#createPostModal">
 
-                var confirmedCount = ev.Registrations?.Count(r => r.Status == RegistrationStatus.Confirmed) ?? 0;
-                var isFull = ev.MaxParticipants.HasValue && confirmedCount >= ev.MaxParticipants.Value;
-                
-                var userReg = ev.Registrations?.FirstOrDefault(r => r.UserId == currentUserId);
-                var isUserRegistered = userReg != null && userReg.Status == RegistrationStatus.Confirmed;
-                var isUserWaitlisted = userReg != null && userReg.Status == RegistrationStatus.Waitlisted;
+                    Đăng bài giới thiệu sự kiện mới...
 
-                <div class="card shadow-sm border-0 rounded-3">
-                    <!-- Header người đăng bài -->
-                    <div class="card-body pb-2">
-                        <div class="d-flex align-items-center gap-2">
-                            <img src="https://via.placeholder.com/40" class="rounded-circle" width="40" height="40">
-                            <div>
-                                <h6 class="mb-0 fw-bold">@(post.User?.UserName ?? "Ban Tổ Chức")</h6>
-                                <small class="text-muted">
-                                    @post.CreatedAtUtc.AddHours(7).ToString("dd/MM/yyyy HH:mm") · <i class="bi bi-globe"></i>
-                                </small>
-                            </div>
-                        </div>
-                        <p class="mt-3 mb-2">@post.Content</p>
+                </button>
+            }
+            else
+            {
+                <button type="button"
+                        class="feed-create-trigger"
+                        disabled>
+
+                    Góc đăng bài dành cho Ban chủ nhiệm CLB
+
+                </button>
+            }
+
+        </div>
+
+        <div class="feed-create-footer">
+
+            <small>
+                <i class="bi bi-image me-1"></i>
+                Chia sẻ thông tin và hình ảnh sự kiện
+            </small>
+
+            @if (canPost)
+            {
+                <button type="button"
+                        class="btn btn-primary btn-sm"
+                        data-bs-toggle="modal"
+                        data-bs-target="#createPostModal">
+
+                    <i class="bi bi-plus-lg me-1"></i>
+                    Tạo bài viết
+
+                </button>
+            }
+
+        </div>
+
+    </div>
+
+    <!-- DANH SÁCH BÀI ĐĂNG -->
+    @if (Model != null && Model.Any())
+    {
+        @foreach (var post in Model)
+        {
+            var ev = post.Event;
+
+            if (ev == null)
+            {
+                continue;
+            }
+
+            var displayName =
+                post.User?.FullName ??
+                post.User?.UserName ??
+                "Ban Tổ Chức";
+
+            var avatarLetter =
+                string.IsNullOrWhiteSpace(displayName)
+                    ? "C"
+                    : displayName.Trim().Substring(0, 1).ToUpperInvariant();
+
+            var isLiked =
+                currentUserId != null &&
+                post.Likes.Any(x => x.UserId == currentUserId);
+
+            var confirmedCount =
+                ev.Registrations?.Count(
+                    r => r.Status == RegistrationStatus.Confirmed) ?? 0;
+
+            var isFull =
+                ev.MaxParticipants.HasValue &&
+                confirmedCount >= ev.MaxParticipants.Value;
+
+            var userReg =
+                ev.Registrations?.FirstOrDefault(
+                    r => r.UserId == currentUserId);
+
+            var isUserRegistered =
+                userReg != null &&
+                userReg.Status == RegistrationStatus.Confirmed;
+
+            var isUserWaitlisted =
+                userReg != null &&
+                userReg.Status == RegistrationStatus.Waitlisted;
+
+            <article class="feed-post" id="post-@post.Id">
+
+                <!-- HEADER BÀI VIẾT -->
+                <div class="feed-post-header">
+
+                    <div class="feed-avatar">
+                        @avatarLetter
                     </div>
 
-                    <!-- Ảnh bài đăng (nếu có) -->
-                    @if (!string.IsNullOrEmpty(post.ImageUrl))
-                    {
-                        <img src="@post.ImageUrl" class="img-fluid w-100" style="max-height: 400px; object-fit: cover;" alt="Post image">
-                    }
+                    <div class="feed-post-user">
 
-                    <!-- KHUNG SỰ KIỆN CHI TIẾT & NÚT ĐĂNG KÝ -->
-                    <div class="mx-3 my-2 p-3 border rounded-3 bg-light">
-                        <span class="badge bg-primary mb-1"><i class="bi bi-calendar-check me-1"></i> Sự kiện chính thức</span>
-                        <h5 class="fw-bold text-primary mb-2">@ev.Title</h5>
-                        
-                        <div class="small text-secondary mb-3">
-                            <div class="mb-1"><i class="bi bi-clock me-2 text-danger"></i><strong>Thời gian:</strong> @ev.StartAtUtc.AddHours(7).ToString("HH:mm - dd/MM/yyyy")</div>
-                            <div><i class="bi bi-geo-alt me-2 text-danger"></i><strong>Địa điểm:</strong> @ev.Location</div>
+                        <strong>@displayName</strong>
+
+                        <small>
+                            @post.CreatedAtUtc.AddHours(7).ToString("dd/MM/yyyy HH:mm")
+                            <i class="bi bi-globe ms-1"></i>
+                        </small>
+
+                    </div>
+
+                </div>
+
+                <!-- NỘI DUNG -->
+                @if (!string.IsNullOrWhiteSpace(post.Content))
+                {
+                    <div class="feed-post-content">
+                        @post.Content
+                    </div>
+                }
+
+                <!-- HÌNH ẢNH -->
+                @if (!string.IsNullOrWhiteSpace(post.ImageUrl))
+                {
+                    <img src="@post.ImageUrl"
+                         class="feed-post-image"
+                         loading="lazy"
+                         alt="Hình ảnh bài đăng" />
+                }
+
+                <!-- THÔNG TIN SỰ KIỆN -->
+                <div class="feed-event">
+
+                    <div class="feed-event-badge">
+                        <i class="bi bi-calendar-check"></i>
+                        SỰ KIỆN CHÍNH THỨC
+                    </div>
+
+                    <h5>@ev.Title</h5>
+
+                    <div class="feed-event-info">
+
+                        <div>
+                            <i class="bi bi-people"></i>
+                            <strong>CLB:</strong>
+                            @ev.Club?.Name
                         </div>
 
-                        <!-- Tiến trình số lượng đăng ký -->
-                        <div class="my-2">
-                            <div class="d-flex justify-content-between align-items-center mb-1 small fw-bold">
-                                <span>Số lượng tình nguyện viên:</span>
-                                <span class="@(isFull ? "text-danger" : "text-success")">
-                                    @confirmedCount @(ev.MaxParticipants.HasValue ? $"/ {ev.MaxParticipants.Value}" : "") người
-                                </span>
-                            </div>
-                            @if (ev.MaxParticipants.HasValue)
-                            {
-                                var percent = Math.Min(100, (int)((double)confirmedCount / ev.MaxParticipants.Value * 100));
-                                <div class="progress" style="height: 8px;">
-                                    <div class="progress-bar @(isFull ? "bg-warning" : "bg-success")" role="progressbar" style="width: @percent%;"></div>
-                                </div>
-                            }
+                        <div>
+                            <i class="bi bi-clock"></i>
+                            <strong>Thời gian:</strong>
+                            @ev.StartAtUtc.AddHours(7).ToString("HH:mm - dd/MM/yyyy")
                         </div>
 
-                        <!-- Cảnh báo danh sách chờ -->
-                        @if (isFull && !isUserRegistered && !isUserWaitlisted)
+                        <div>
+                            <i class="bi bi-geo-alt"></i>
+                            <strong>Địa điểm:</strong>
+                            @ev.Location
+                        </div>
+
+                        <div>
+                            <i class="bi bi-award"></i>
+                            <strong>Giờ tình nguyện:</strong>
+                            @ev.VolunteerHours.ToString("0.##") giờ
+                        </div>
+
+                    </div>
+
+                    <!-- TIẾN ĐỘ ĐĂNG KÝ -->
+                    <div class="feed-progress">
+
+                        <div class="feed-progress-label">
+
+                            <span>Số lượng tình nguyện viên</span>
+
+                            <strong class="@(isFull ? "text-danger" : "text-success")">
+
+                                @confirmedCount
+                                @(ev.MaxParticipants.HasValue
+                                    ? $"/ {ev.MaxParticipants.Value}"
+                                    : "") người
+
+                            </strong>
+
+                        </div>
+
+                        @if (ev.MaxParticipants.HasValue &&
+                             ev.MaxParticipants.Value > 0)
                         {
-                            <div class="alert alert-warning py-2 px-3 my-2 small d-flex align-items-center gap-2 mb-0">
-                                <i class="bi bi-exclamation-triangle-fill fs-5"></i>
-                                <div>
-                                    <strong>Sự kiện đã đủ số lượng chính thức!</strong><br />
-                                    Nếu đăng ký bây giờ, bạn sẽ tự động nằm trong <u>Danh sách chờ (Waiting List)</u>.
+                            var percent = Math.Min(
+                                100,
+                                (int)((double)confirmedCount /
+                                      ev.MaxParticipants.Value * 100));
+
+                            <div class="progress">
+
+                                <div class="progress-bar @(isFull ? "bg-warning" : "bg-success")"
+                                     role="progressbar"
+                                     style="width: @percent%;">
                                 </div>
+
                             </div>
                         }
 
-                        <!-- Nút Đăng ký -->
-                        <div class="mt-3">
-                            @if (!User.Identity?.IsAuthenticated == true)
-                            {
-                                <a asp-area="Identity" asp-page="/Account/Login" class="btn btn-outline-primary btn-sm w-100 fw-bold">
-                                    Đăng nhập để đăng ký
-                                </a>
-                            }
-                            else if (isUserRegistered)
-                            {
-                                <button class="btn btn-success btn-sm w-100 fw-bold" disabled>
-                                    <i class="bi bi-check-circle-fill me-1"></i> Bạn đã đăng ký tham gia
-                                </button>
-                            }
-                            else if (isUserWaitlisted)
-                            {
-                                <button class="btn btn-warning text-dark btn-sm w-100 fw-bold" disabled>
-                                    <i class="bi bi-hourglass-split me-1"></i> Đang trong danh sách chờ
-                                </button>
-                            }
-                            else
-                            {
-                                <form asp-controller="EventRegistrations" asp-action="Register" method="post">
-                                    <input type="hidden" name="eventId" value="@ev.Id" />
-                                    <button type="submit" class="btn @(isFull ? "btn-warning text-dark" : "btn-primary") btn-sm w-100 fw-bold">
-                                        <i class="bi @(isFull ? "bi-clock-history" : "bi-pencil-square") me-1"></i>
-                                        @(isFull ? "Đăng ký vào Danh sách chờ" : "Đăng ký tham gia ngay")
-                                    </button>
-                                </form>
-                            }
-                        </div>
                     </div>
 
-                    <!-- Nút Tương tác Facebook -->
-                    <div class="card-body pt-2 pb-1">
-                        <div class="d-flex justify-content-between pt-1 border-top">
-                            <button class="btn btn-ghost text-secondary btn-sm flex-fill fw-bold"><i class="bi bi-hand-thumbs-up me-1"></i> Thích</button>
-                            <button class="btn btn-ghost text-secondary btn-sm flex-fill fw-bold"><i class="bi bi-chat-left me-1"></i> Bình luận</button>
-                            <button class="btn btn-ghost text-secondary btn-sm flex-fill fw-bold"><i class="bi bi-share me-1"></i> Chia sẻ</button>
+                    @if (isFull && !isUserRegistered && !isUserWaitlisted)
+                    {
+                        <div class="feed-event-warning">
+
+                            <i class="bi bi-exclamation-triangle-fill me-1"></i>
+
+                            Sự kiện đã đủ số lượng chính thức.
+                            Đăng ký lúc này sẽ được đưa vào danh sách chờ.
+
                         </div>
+                    }
+
+                    <!-- ĐĂNG KÝ SỰ KIỆN -->
+                    <div class="feed-registration">
+
+                        @if (User.Identity?.IsAuthenticated != true)
+                        {
+                            <a asp-area="Identity"
+                               asp-page="/Account/Login"
+                               asp-route-returnUrl="@Context.Request.Path"
+                               class="btn btn-outline-primary">
+
+                                <i class="bi bi-box-arrow-in-right me-1"></i>
+                                Đăng nhập để đăng ký
+                            </a>
+                        }
+                        else if (isUserRegistered)
+                        {
+                            <button class="btn btn-success" disabled>
+
+                                <i class="bi bi-check-circle-fill me-1"></i>
+                                Bạn đã đăng ký tham gia
+                            </button>
+                        }
+                        else if (isUserWaitlisted)
+                        {
+                            <button class="btn btn-warning text-dark" disabled>
+
+                                <i class="bi bi-hourglass-split me-1"></i>
+                                Đang trong danh sách chờ
+                            </button>
+                        }
+                        else
+                        {
+                            <form asp-controller="EventRegistrations"
+                                  asp-action="Register"
+                                  method="post">
+
+                                @Html.AntiForgeryToken()
+
+                                <input type="hidden"
+                                       name="eventId"
+                                       value="@ev.Id" />
+
+                                <button type="submit"
+                                        class="btn @(isFull ? "btn-warning text-dark" : "btn-primary")">
+
+                                    <i class="bi @(isFull ? "bi-clock-history" : "bi-pencil-square") me-1"></i>
+
+                                    @(isFull
+                                        ? "Đăng ký vào danh sách chờ"
+                                        : "Đăng ký tham gia ngay")
+
+                                </button>
+
+                            </form>
+                        }
+
                     </div>
+
                 </div>
-            }
+
+                <!-- SỐ LƯỢNG LIKE VÀ COMMENT -->
+                <div class="feed-interaction-summary">
+
+                    <span class="feed-like-count">
+
+                        <i class="bi bi-hand-thumbs-up-fill"></i>
+
+                        @post.Likes.Count lượt thích
+
+                    </span>
+
+                    <span>
+                        @post.Comments.Count bình luận
+                    </span>
+
+                </div>
+
+                <!-- NÚT TƯƠNG TÁC -->
+                <div class="feed-interaction-actions">
+
+                    <!-- LIKE -->
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <form asp-controller="Posts"
+                              asp-action="ToggleLike"
+                              method="post"
+                              class="feed-action-form">
+
+                            @Html.AntiForgeryToken()
+
+                            <input type="hidden"
+                                   name="postId"
+                                   value="@post.Id" />
+
+                            <button type="submit"
+                                    class="feed-action-button @(isLiked ? "liked" : "")">
+
+                                <i class="bi @(isLiked ? "bi-hand-thumbs-up-fill" : "bi-hand-thumbs-up")"></i>
+
+                                @(isLiked ? "Đã thích" : "Thích")
+
+                            </button>
+
+                        </form>
+                    }
+                    else
+                    {
+                        <a asp-area="Identity"
+                           asp-page="/Account/Login"
+                           asp-route-returnUrl="@Context.Request.Path"
+                           class="feed-action-button d-flex align-items-center justify-content-center">
+
+                            <i class="bi bi-hand-thumbs-up"></i>
+                            Thích
+
+                        </a>
+                    }
+
+                    <!-- COMMENT -->
+                    <a href="#comment-form-@post.Id"
+                       class="feed-action-button d-flex align-items-center justify-content-center">
+
+                        <i class="bi bi-chat-left-text"></i>
+                        Bình luận
+
+                    </a>
+
+                    <!-- SHARE -->
+                    <button type="button"
+                            class="feed-action-button post-share-button"
+                            data-post-id="@post.Id"
+                            data-post-title="@ev.Title"
+                            data-share-url="@Url.Action("Details", "Posts", new { id = post.Id }, Context.Request.Scheme)">
+
+                        <i class="bi bi-share"></i>
+                        Chia sẻ
+
+                    </button>
+
+                </div>
+
+                <!-- KHU VỰC BÌNH LUẬN -->
+                <div class="feed-comments"
+                     id="comments-@post.Id">
+
+                    <div class="feed-comments-heading">
+
+                        Bình luận (@post.Comments.Count)
+
+                    </div>
+
+                    @if (post.Comments.Any())
+                    {
+                        <div class="feed-comment-list">
+
+                            @foreach (var comment in post.Comments
+                                .OrderByDescending(c => c.CreatedAtUtc)
+                                .Take(5)
+                                .OrderBy(c => c.CreatedAtUtc))
+                            {
+                                var commentName =
+                                    comment.User?.FullName ??
+                                    comment.User?.UserName ??
+                                    "Thành viên";
+
+                                var commentLetter =
+                                    string.IsNullOrWhiteSpace(commentName)
+                                        ? "?"
+                                        : commentName.Trim()
+                                            .Substring(0, 1)
+                                            .ToUpperInvariant();
+
+                                <div class="feed-comment">
+
+                                    <div class="feed-comment-avatar">
+                                        @commentLetter
+                                    </div>
+
+                                    <div class="feed-comment-body">
+
+                                        <strong>@commentName</strong>
+
+                                        <p>@comment.Content</p>
+
+                                        <small>
+                                            @(comment.CreatedAtUtc.AddHours(7).ToString("dd/MM/yyyy HH:mm"))
+                                        </small>
+
+                                    </div>
+
+                                </div>
+                            }
+
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="feed-no-comments">
+                            Chưa có bình luận nào. Hãy là người đầu tiên chia sẻ ý kiến.
+                        </div>
+                    }
+
+                    <!-- FORM GỬI BÌNH LUẬN -->
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <form asp-controller="Posts"
+                              asp-action="AddComment"
+                              method="post"
+                              class="feed-comment-form"
+                              id="comment-form-@post.Id">
+
+                            @Html.AntiForgeryToken()
+
+                            <input type="hidden"
+                                   name="postId"
+                                   value="@post.Id" />
+
+                            <textarea name="content"
+                                      class="form-control feed-comment-input"
+                                      placeholder="Viết bình luận..."
+                                      maxlength="1000"
+                                      rows="1"
+                                      required></textarea>
+
+                            <button type="submit"
+                                    class="btn btn-primary feed-comment-submit"
+                                    title="Gửi bình luận">
+
+                                <i class="bi bi-send-fill"></i>
+
+                            </button>
+
+                        </form>
+                    }
+                    else
+                    {
+                        <div class="feed-login-hint">
+
+                            <a asp-area="Identity"
+                               asp-page="/Account/Login"
+                               asp-route-returnUrl="@Context.Request.Path">
+
+                                Đăng nhập
+                            </a>
+
+                            để viết bình luận.
+
+                        </div>
+                    }
+
+                </div>
+
+            </article>
         }
-        else
-        {
-            <div class="text-center py-5 text-muted bg-white rounded-3 shadow-sm">Chưa có sự kiện nào được đăng bài.</div>
-        }
-    </div>
+    }
+    else
+    {
+        <div class="feed-empty">
+
+            <i class="bi bi-newspaper"></i>
+
+            <h5>Chưa có bài đăng sự kiện</h5>
+
+            <p>
+                Hiện chưa có bài viết thông báo sự kiện nào được đăng.
+            </p>
+
+        </div>
+    }
+
 </div>
 
-<!-- MODAL TẠO BÀI ĐĂNG SỰ KIỆN -->
+<!-- MODAL TẠO BÀI ĐĂNG -->
 @if (canPost)
 {
-    <div class="modal fade" id="createPostModal" tabindex="-1" aria-hidden="true">
+    <div class="modal fade feed-modal"
+         id="createPostModal"
+         tabindex="-1"
+         aria-hidden="true">
+
         <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content border-0 shadow">
-                <div class="modal-header text-center">
-                    <h5 class="modal-title w-100 fw-bold">Đăng bài thông báo Sự kiện</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+
+            <div class="modal-content">
+
+                <div class="modal-header">
+
+                    <h5 class="modal-title">
+                        <i class="bi bi-pencil-square me-2"></i>
+                        Đăng bài thông báo sự kiện
+                    </h5>
+
+                    <button type="button"
+                            class="btn-close"
+                            data-bs-dismiss="modal"
+                            aria-label="Đóng">
+                    </button>
+
                 </div>
-                <form asp-controller="Posts" asp-action="Create" method="post" enctype="multipart/form-data">
+
+                <form asp-controller="Posts"
+                      asp-action="Create"
+                      method="post"
+                      enctype="multipart/form-data">
+
+                    @Html.AntiForgeryToken()
+
                     <div class="modal-body">
-                        <!-- Chọn Sự kiện (Bắt buộc) -->
+
                         <div class="mb-3">
-                            <label class="form-label small fw-bold text-danger">* Chọn Sự kiện cần đăng:</label>
-                            <select name="eventId" class="form-select form-select-sm" required>
-                                <option value="">-- Chọn sự kiện --</option>
+
+                            <label class="form-label">
+                                Chọn sự kiện <span class="text-danger">*</span>
+                            </label>
+
+                            <select name="eventId"
+                                    class="form-select"
+                                    required>
+
+                                <option value="">
+                                    -- Chọn sự kiện --
+                                </option>
+
                                 @foreach (var item in availableEvents)
                                 {
-                                    <option value="@item.Id">@item.Title (@item.StartAtUtc.AddHours(7).ToString("dd/MM/yyyy"))</option>
+                                    <option value="@item.Id">
+
+                                        @item.Title
+                                        (@item.StartAtUtc.AddHours(7).ToString("dd/MM/yyyy"))
+
+                                    </option>
                                 }
+
                             </select>
+
                         </div>
 
-                        <!-- Nội dung bài đăng -->
                         <div class="mb-3">
-                            <label class="form-label small fw-bold text-muted">Lời nhắn / Nội dung bài đăng:</label>
-                            <textarea name="content" class="form-control border-0 fs-6 bg-light" rows="4" placeholder="Viết mô tả ngắn gọn hoặc lời kêu gọi tham gia..." style="outline: none; resize: none;" required></textarea>
-                        </div>
-                        
-                        <!-- Đính kèm ảnh -->
-                        <div class="border rounded p-3 text-center my-2 bg-light">
-                            <input type="file" name="imageFile" id="imageFileInput" class="d-none" accept="image/*" />
-                            <label for="imageFileInput" class="btn btn-outline-secondary btn-sm w-100 cursor-pointer">
-                                <i class="bi bi-images me-1"></i> Chọn ảnh đính kèm (không bắt buộc)
+
+                            <label class="form-label">
+                                Nội dung bài đăng
                             </label>
+
+                            <textarea name="content"
+                                      class="form-control"
+                                      rows="5"
+                                      maxlength="2000"
+                                      placeholder="Viết nội dung giới thiệu, thông báo hoặc lời kêu gọi tham gia..."
+                                      required></textarea>
+
                         </div>
+
+                        <div class="mb-3">
+
+                            <label class="form-label">
+                                Hình ảnh đính kèm
+                            </label>
+
+                            <input type="file"
+                                   name="imageFile"
+                                   class="form-control"
+                                   accept="image/*" />
+
+                            <small class="text-muted">
+                                Bạn có thể đính kèm một hình ảnh cho bài đăng.
+                            </small>
+
+                        </div>
+
                     </div>
-                    <div class="modal-footer border-0 pt-0">
-                        <button type="submit" class="btn btn-primary w-100 fw-bold">Đăng sự kiện lên Bảng tin</button>
+
+                    <div class="modal-footer">
+
+                        <button type="button"
+                                class="btn btn-light"
+                                data-bs-dismiss="modal">
+
+                            Đóng
+
+                        </button>
+
+                        <button type="submit"
+                                class="btn btn-primary">
+
+                            <i class="bi bi-send me-1"></i>
+                            Đăng bài viết
+
+                        </button>
+
                     </div>
+
                 </form>
+
             </div>
+
         </div>
+
     </div>
 }
+
+<!-- TOAST THÔNG BÁO CHIA SẺ -->
+<div class="toast-container position-fixed bottom-0 end-0 p-3">
+
+    <div id="shareToast"
+         class="toast feed-toast"
+         role="status"
+         aria-live="polite"
+         aria-atomic="true">
+
+        <div class="toast-body d-flex align-items-center gap-2">
+
+            <i class="bi bi-check-circle-fill text-success"></i>
+
+            <span id="shareToastMessage">
+                Đã sao chép liên kết bài viết.
+            </span>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+@section Scripts {
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+
+            const shareButtons =
+                document.querySelectorAll('.post-share-button');
+
+            const toastElement =
+                document.getElementById('shareToast');
+
+            const toastMessage =
+                document.getElementById('shareToastMessage');
+
+            const shareToast = toastElement && window.bootstrap
+                ? new bootstrap.Toast(toastElement, { delay: 2500 })
+                : null;
+
+            function showShareToast(message) {
+
+                if (toastMessage) {
+                    toastMessage.textContent = message;
+                }
+
+                if (shareToast) {
+                    shareToast.show();
+                } else {
+                    alert(message);
+                }
+            }
+
+            async function copyLink(text) {
+
+                if (navigator.clipboard && window.isSecureContext) {
+                    await navigator.clipboard.writeText(text);
+                    return;
+                }
+
+                const textarea = document.createElement('textarea');
+
+                textarea.value = text;
+                textarea.style.position = 'fixed';
+                textarea.style.left = '-9999px';
+
+                document.body.appendChild(textarea);
+
+                textarea.select();
+
+                const copied = document.execCommand('copy');
+
+                textarea.remove();
+
+                if (!copied) {
+                    throw new Error('Không thể sao chép liên kết.');
+                }
+            }
+
+            shareButtons.forEach(function (button) {
+
+                button.addEventListener('click', async function () {
+
+                    const postId = button.dataset.postId;
+
+                    const postTitle =
+                        button.dataset.postTitle || 'Bài viết sự kiện';
+
+                    // Lấy URL riêng của bài viết do server tạo.
+                    const shareUrl = button.dataset.shareUrl;
+
+                    if (!shareUrl) {
+                        showShareToast(
+                            'Không tìm thấy liên kết bài viết.'
+                        );
+                        return;
+                    }
+
+                    const shareData = {
+                        title: postTitle,
+                        text: 'Xem bài viết sự kiện này trên Club Volunteer.',
+                        url: shareUrl
+                    };
+
+                    try {
+
+                        if (navigator.share) {
+
+                            await navigator.share(shareData);
+
+                        } else {
+
+                            await copyLink(shareUrl);
+
+                            showShareToast(
+                                'Đã sao chép liên kết bài viết ' + postId + '.'
+                            );
+
+                        }
+
+                    } catch (error) {
+
+                        if (error.name === 'AbortError') {
+                            return;
+                        }
+
+                        try {
+
+                            await copyLink(shareUrl);
+
+                            showShareToast(
+                                'Đã sao chép liên kết bài viết.'
+                            );
+
+                        } catch {
+
+                            showShareToast(
+                                'Không thể sao chép liên kết. Vui lòng thử lại.'
+                            );
+
+                        }
+                    }
+
+                });
+
+            });
+
+        });
+    </script>
+
+}
+

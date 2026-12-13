@@ -1,101 +1,502 @@
 @page
 @model IndexModel
+
 @{
     ViewData["Title"] = "Hồ sơ sinh viên";
     ViewData["ActivePage"] = "Index";
 }
 
-@if (TempData["Error"] != null)
-{
-    <div class="alert alert-danger">
-        @TempData["Error"]
+<style>
+    /* Phạm vi CSS riêng cho trang hồ sơ */
+    #student-profile-page {
+        max-width: 820px;
+        padding: 4px 0 35px;
+    }
+
+        #student-profile-page .profile-heading {
+            margin-bottom: 20px;
+        }
+
+            #student-profile-page .profile-heading h3 {
+                color: #293750;
+                font-size: 25px;
+                font-weight: 800;
+                margin: 0 0 7px;
+            }
+
+            #student-profile-page .profile-heading p {
+                color: #8792a5;
+                font-size: 12px;
+                line-height: 1.7;
+                margin: 0;
+            }
+
+        #student-profile-page .profile-card {
+            padding: 24px;
+            border: 1px solid #e7ebf3;
+            border-radius: 14px;
+            background: #fff;
+            box-shadow: 0 4px 16px rgba(40,55,90,.045);
+        }
+
+        #student-profile-page .profile-card-heading {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            margin-bottom: 21px;
+            padding-bottom: 17px;
+            border-bottom: 1px solid #edf0f5;
+        }
+
+        #student-profile-page .profile-heading-icon {
+            width: 42px;
+            height: 42px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 11px;
+            color: #4263eb;
+            background: #edf2ff;
+            font-size: 19px;
+        }
+
+        #student-profile-page .profile-card-heading h4 {
+            color: #35435d;
+            font-size: 14px;
+            font-weight: 800;
+            margin: 0 0 4px;
+        }
+
+        #student-profile-page .profile-card-heading small {
+            display: block;
+            color: #8994a8;
+            font-size: 10px;
+        }
+
+        #student-profile-page .profile-field {
+            margin-bottom: 17px;
+            min-width: 0;
+        }
+
+            #student-profile-page .profile-field label {
+                position: static !important;
+                display: block !important;
+                width: auto !important;
+                height: auto !important;
+                padding: 0 !important;
+                margin: 0 0 7px !important;
+                color: #45536d;
+                font-size: 11px;
+                font-weight: 750;
+                line-height: 1.5 !important;
+                transform: none !important;
+                opacity: 1 !important;
+                pointer-events: auto !important;
+            }
+
+                #student-profile-page .profile-field label .required-mark {
+                    color: #dc3545;
+                    margin-left: 3px;
+                }
+
+            #student-profile-page .profile-field .form-control {
+                display: block;
+                width: 100%;
+                min-height: 46px;
+                height: auto;
+                padding: 11px 13px !important;
+                border: 1px solid #dfe5ef;
+                border-radius: 9px;
+                color: #34435d;
+                background-color: #fff;
+                font-size: 12px;
+                line-height: 1.5 !important;
+                box-shadow: none;
+                transition: border-color .2s ease, box-shadow .2s ease;
+            }
+
+                #student-profile-page .profile-field .form-control:focus {
+                    border-color: #8299ff;
+                    outline: 0;
+                    box-shadow: 0 0 0 3px rgba(66,99,235,.12);
+                }
+
+                #student-profile-page .profile-field .form-control::placeholder {
+                    color: #a0aabd;
+                    opacity: 1;
+                    font-size: 11px;
+                }
+
+                #student-profile-page .profile-field .form-control:disabled {
+                    color: #65738a;
+                    background: #f5f7fb;
+                    border-color: #e5eaf2;
+                    opacity: 1;
+                    cursor: not-allowed;
+                }
+
+            #student-profile-page .profile-field .field-hint {
+                display: block;
+                margin-top: 6px;
+                color: #9aa4b5;
+                font-size: 10px;
+                line-height: 1.5;
+            }
+
+            #student-profile-page .profile-field .text-danger {
+                display: block;
+                margin-top: 5px;
+                font-size: 10px;
+            }
+
+        #student-profile-page .profile-submit {
+            width: 100%;
+            min-height: 47px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 9px;
+            margin-top: 5px;
+            border: 0;
+            border-radius: 9px;
+            color: #fff;
+            background: linear-gradient(110deg,#4263eb,#7048e8);
+            box-shadow: 0 5px 13px rgba(66,99,235,.18);
+            font-size: 13px;
+            font-weight: 800;
+            transition: transform .2s ease, box-shadow .2s ease;
+        }
+
+            #student-profile-page .profile-submit:hover {
+                color: #fff;
+                background: linear-gradient(110deg,#3455d5,#633bd8);
+                box-shadow: 0 7px 17px rgba(66,99,235,.24);
+                transform: translateY(-1px);
+            }
+
+            #student-profile-page .profile-submit:active {
+                transform: translateY(0);
+            }
+
+            #student-profile-page .profile-submit:disabled {
+                opacity: .7;
+                cursor: not-allowed;
+                transform: none;
+            }
+
+        #student-profile-page .profile-notice {
+            border-radius: 9px;
+            font-size: 11px;
+            line-height: 1.6;
+        }
+
+        #student-profile-page .profile-readonly-note {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            padding: 11px 13px;
+            margin-bottom: 19px;
+            border: 1px solid #e1e9ff;
+            border-radius: 9px;
+            color: #66789d;
+            background: #f6f8ff;
+            font-size: 10px;
+            line-height: 1.6;
+        }
+
+            #student-profile-page .profile-readonly-note i {
+                color: #4263eb;
+                font-size: 14px;
+                flex-shrink: 0;
+            }
+
+    @@media (max-width: 767.98px) {
+        #student-profile-page {
+            padding-top: 3px;
+        }
+
+            #student-profile-page .profile-card {
+                padding: 17px;
+            }
+
+            #student-profile-page .profile-heading h3 {
+                font-size: 21px;
+            }
+    }
+</style>
+
+<div id="student-profile-page">
+
+    <!-- TIÊU ĐỀ -->
+    <div class="profile-heading">
+
+        <div class="page-eyebrow">THÔNG TIN TÀI KHOẢN</div>
+
+        <h3>
+            <i class="bi bi-person-vcard text-primary me-2"></i>
+            Hồ sơ sinh viên
+        </h3>
+
+        <p>
+            Cập nhật thông tin cá nhân và thông tin học tập
+            để sử dụng đầy đủ các chức năng của hệ thống.
+        </p>
+
     </div>
-}
 
-<h3 class="fw-bold mb-3">@ViewData["Title"]</h3>
+    <!-- THÔNG BÁO LỖI -->
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger profile-notice d-flex align-items-center gap-2">
+            <i class="bi bi-exclamation-circle-fill"></i>
+            <span>@TempData["Error"]</span>
+        </div>
+    }
 
-@if (!string.IsNullOrEmpty(Model.StatusMessage))
-{
-    var statusMessageClass = Model.StatusMessage.StartsWith("Lỗi") ? "danger" : "success";
-    <div class="alert alert-@statusMessageClass alert-dismissible fade show" role="alert">
-        @Model.StatusMessage
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-    </div>
-}
+    <!-- THÔNG BÁO LƯU HỒ SƠ -->
+    @if (!string.IsNullOrEmpty(Model.StatusMessage))
+    {
+        var statusMessageClass =
+            Model.StatusMessage.StartsWith("Lỗi")
+                ? "danger"
+                : "success";
 
-<div class="row">
-    <div class="col-md-8">
-        <form id="profile-form" method="post">
-            <div asp-validation-summary="ModelOnly" class="text-danger mb-3" role="alert"></div>
+        <div class="alert alert-@statusMessageClass alert-dismissible fade show profile-notice"
+             role="alert">
 
-            <!-- Tên đăng nhập (chỉ đọc) -->
-            <div class="form-floating mb-3">
-                <input asp-for="Username" class="form-control bg-light" placeholder="Tên đăng nhập" disabled />
-                <label asp-for="Username" class="form-label">Tài khoản đăng nhập</label>
-            </div>
+            <i class="bi @(statusMessageClass == "success"
+                ? "bi-check-circle-fill"
+                : "bi-exclamation-circle-fill") me-2"></i>
 
-            <!-- Họ và tên & MSSV -->
-            <div class="row g-3 mb-3">
-                <div class="col-md-7">
-                    <div class="form-floating">
-                        <input asp-for="Input.FullName" class="form-control" placeholder="Nguyễn Văn A" />
-                        <label asp-for="Input.FullName"></label>
-                        <span asp-validation-for="Input.FullName" class="text-danger small"></span>
-                    </div>
-                </div>
-                <div class="col-md-5">
-                    <div class="form-floating">
-                        <input asp-for="Input.StudentCode" class="form-control" placeholder="B2201234" />
-                        <label asp-for="Input.StudentCode"></label>
-                        <span asp-validation-for="Input.StudentCode" class="text-danger small"></span>
-                    </div>
-                </div>
-            </div>
+            @Model.StatusMessage
 
-            <!-- Trường / Khoa trực thuộc -->
-            <div class="form-floating mb-3">
-                <input asp-for="Input.SchoolOrFaculty" class="form-control" placeholder="VD: Trường Công nghệ Thông tin & Truyền thông" />
-                <label asp-for="Input.SchoolOrFaculty"></label>
-                <span asp-validation-for="Input.SchoolOrFaculty" class="text-danger small"></span>
-            </div>
-
-            <!-- Ngành học -->
-            <div class="form-floating mb-3">
-                <input asp-for="Input.Major" class="form-control" placeholder="VD: Kỹ thuật phần mềm" />
-                <label asp-for="Input.Major"></label>
-                <span asp-validation-for="Input.Major" class="text-danger small"></span>
-            </div>
-
-            <!-- Khóa & Lớp -->
-            <div class="row g-3 mb-3">
-                <div class="col-md-5">
-                    <div class="form-floating">
-                        <input asp-for="Input.Cohort" class="form-control" placeholder="VD: K48" />
-                        <label asp-for="Input.Cohort"></label>
-                        <span asp-validation-for="Input.Cohort" class="text-danger small"></span>
-                    </div>
-                </div>
-                <div class="col-md-7">
-                    <div class="form-floating">
-                        <input asp-for="Input.ClassName" class="form-control" placeholder="VD: DI22V7A1" />
-                        <label asp-for="Input.ClassName"></label>
-                        <span asp-validation-for="Input.ClassName" class="text-danger small"></span>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Số điện thoại -->
-            <div class="form-floating mb-4">
-                <input asp-for="Input.PhoneNumber" class="form-control" placeholder="Nhập số điện thoại liên hệ" />
-                <label asp-for="Input.PhoneNumber"></label>
-                <span asp-validation-for="Input.PhoneNumber" class="text-danger small"></span>
-            </div>
-
-            <button id="update-profile-button" type="submit" class="w-100 btn btn-lg btn-primary fw-bold">
-                Lưu thông tin hồ sơ
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert"
+                    aria-label="Đóng">
             </button>
+
+        </div>
+    }
+
+    <!-- THẺ HỒ SƠ -->
+    <section class="profile-card">
+
+        <div class="profile-card-heading">
+
+            <div class="profile-heading-icon">
+                <i class="bi bi-person-lines-fill"></i>
+            </div>
+
+            <div>
+                <h4>Thông tin cá nhân</h4>
+                <small>Nhập chính xác thông tin sinh viên của bạn</small>
+            </div>
+
+        </div>
+
+        <div class="profile-readonly-note">
+
+            <i class="bi bi-info-circle-fill"></i>
+
+            <span>
+                Các thông tin có dấu
+                <strong class="text-danger">*</strong>
+                là thông tin bắt buộc. Tài khoản đăng nhập được hiển thị
+                ở chế độ chỉ đọc.
+            </span>
+
+        </div>
+
+        <form id="profile-form" method="post">
+
+            @Html.AntiForgeryToken()
+
+            <div asp-validation-summary="ModelOnly"
+                 class="text-danger small mb-3"
+                 role="alert">
+            </div>
+
+            <!-- TÀI KHOẢN ĐĂNG NHẬP -->
+            <div class="profile-field">
+
+                <label asp-for="Username">
+                    Tài khoản đăng nhập
+                </label>
+
+                <input asp-for="Username"
+                       class="form-control"
+                       placeholder="Tên tài khoản"
+                       disabled />
+
+                <small class="field-hint">
+                    Đây là tài khoản dùng để đăng nhập vào hệ thống.
+                </small>
+
+            </div>
+
+            <!-- HỌ TÊN VÀ MSSV -->
+            <div class="row g-3">
+
+                <div class="col-md-7">
+
+                    <div class="profile-field">
+
+                        <label asp-for="Input.FullName">
+                            Họ và tên
+                            <span class="required-mark">*</span>
+                        </label>
+
+                        <input asp-for="Input.FullName"
+                               class="form-control"
+                               placeholder="VD: Nguyễn Văn A"
+                               autocomplete="name" />
+
+                        <span asp-validation-for="Input.FullName"
+                              class="text-danger">
+                        </span>
+
+                    </div>
+
+                </div>
+
+                <div class="col-md-5">
+
+                    <div class="profile-field">
+
+                        <label asp-for="Input.StudentCode">
+                            Mã số sinh viên (MSSV)
+                            <span class="required-mark">*</span>
+                        </label>
+
+                        <input asp-for="Input.StudentCode"
+                               class="form-control"
+                               placeholder="VD: B2201234" />
+
+                        <span asp-validation-for="Input.StudentCode"
+                              class="text-danger">
+                        </span>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- TRƯỜNG / KHOA -->
+            <div class="profile-field">
+
+                <label asp-for="Input.SchoolOrFaculty">
+                    Trường / Khoa trực thuộc
+                </label>
+
+                <input asp-for="Input.SchoolOrFaculty"
+                       class="form-control"
+                       placeholder="VD: Trường Công nghệ Thông tin & Truyền thông"
+                       autocomplete="organization" />
+
+                <span asp-validation-for="Input.SchoolOrFaculty"
+                      class="text-danger">
+                </span>
+
+            </div>
+
+            <!-- NGÀNH HỌC -->
+            <div class="profile-field">
+
+                <label asp-for="Input.Major">
+                    Ngành học
+                </label>
+
+                <input asp-for="Input.Major"
+                       class="form-control"
+                       placeholder="VD: Kỹ thuật phần mềm" />
+
+                <span asp-validation-for="Input.Major"
+                      class="text-danger">
+                </span>
+
+            </div>
+
+            <!-- KHÓA VÀ LỚP -->
+            <div class="row g-3">
+
+                <div class="col-md-5">
+
+                    <div class="profile-field">
+
+                        <label asp-for="Input.Cohort">
+                            Khóa
+                        </label>
+
+                        <input asp-for="Input.Cohort"
+                               class="form-control"
+                               placeholder="VD: K48" />
+
+                        <span asp-validation-for="Input.Cohort"
+                              class="text-danger">
+                        </span>
+
+                    </div>
+
+                </div>
+
+                <div class="col-md-7">
+
+                    <div class="profile-field">
+
+                        <label asp-for="Input.ClassName">
+                            Lớp
+                        </label>
+
+                        <input asp-for="Input.ClassName"
+                               class="form-control"
+                               placeholder="VD: DI22V7A1" />
+
+                        <span asp-validation-for="Input.ClassName"
+                              class="text-danger">
+                        </span>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- SỐ ĐIỆN THOẠI -->
+            <div class="profile-field">
+
+                <label asp-for="Input.PhoneNumber">
+                    Số điện thoại
+                </label>
+
+                <input asp-for="Input.PhoneNumber"
+                       class="form-control"
+                       type="tel"
+                       placeholder="Nhập số điện thoại liên hệ"
+                       autocomplete="tel" />
+
+                <span asp-validation-for="Input.PhoneNumber"
+                      class="text-danger">
+                </span>
+
+            </div>
+
+            <!-- NÚT LƯU -->
+            <button id="update-profile-button"
+                    type="submit"
+                    class="btn profile-submit">
+
+                <i class="bi bi-check2-circle"></i>
+                Lưu thông tin hồ sơ
+
+            </button>
+
         </form>
-    </div>
+
+    </section>
+
 </div>
 
 @section Scripts {

@@ -7,6 +7,14 @@ using Microsoft.EntityFrameworkCore;
 using ClubVolunteerManagement.Services;
 
 var builder = WebApplication.CreateBuilder(args);
+
+//System.Diagnostics.Debug.WriteLine("ENV = " + builder.Environment.EnvironmentName);
+//foreach (var p in ((IConfigurationRoot)builder.Configuration).Providers)
+//{
+//    if (p.TryGet("ConnectionStrings:DefaultConnection", out var v))
+//        System.Diagnostics.Debug.WriteLine($"{p} => {v}");
+//}
+
 QuestPDF.Settings.License = LicenseType.Community;
 
 // 1. Cấu hình ASP.NET Core MVC.

@@ -185,6 +185,28 @@ public class EventRegistrationsController : Controller
             .OrderByDescending(x => x.Event.StartAtUtc)
             .ToListAsync();
 
+        var nowUtc = DateTime.UtcNow;
+
+        foreach (var item in registrations)
+        {
+            if (item.Event.Status == EventStatus.Published ||
+                item.Event.Status == EventStatus.InProgress)
+            {
+                if (nowUtc > item.Event.EndAtUtc)
+                {
+                    item.Event.Status = EventStatus.Completed;
+                }
+                else if (nowUtc >= item.Event.StartAtUtc)
+                {
+                    item.Event.Status = EventStatus.InProgress;
+                }
+                else
+                {
+                    item.Event.Status = EventStatus.Published;
+                }
+            }
+        }
+
         // Tính tổng giờ tình nguyện từ các sự kiện tình nguyện đã xác nhận tham gia và đã hoàn thành
         var completedVolunteerRegs = registrations
             .Where(x => x.Status == RegistrationStatus.Confirmed &&

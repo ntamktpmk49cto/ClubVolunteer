@@ -47,4 +47,6 @@ public class Event
 
     public ICollection<CheckInSession> CheckInSessions
     { get; set; } = new List<CheckInSession>();
+
+    public ICollection<EventTimeline> Timelines { get; set; } = new List<EventTimeline>();
 }

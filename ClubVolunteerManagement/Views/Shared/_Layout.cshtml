@@ -1,127 +1,265 @@
-﻿<!DOCTYPE html>
-<html lang="en">
+﻿@{
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+
+    bool IsActive(string controller, string? action = null)
+    {
+        return currentController.Equals(controller, StringComparison.OrdinalIgnoreCase)
+            && (action == null || currentAction.Equals(action, StringComparison.OrdinalIgnoreCase));
+    }
+
+    bool isWorkspaceActive =
+        currentController == "ClubMembers" ||
+        currentController == "VolunteerHours" ||
+        currentController == "Certificates" ||
+        currentController == "EventRegistrations";
+}
+
+<!DOCTYPE html>
+<html lang="vi">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - ClubVolunteerManagement</title>
+
+    <title>@ViewData["Title"] - Club Volunteer</title>
+
+    <meta name="theme-color" content="#ffffff" />
+
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/ClubVolunteerManagement.styles.css" asp-append-version="true" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+    <link rel="stylesheet"
+          href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+
+    @await RenderSectionAsync("Styles", required: false)
 </head>
+
 <body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">ClubVolunteerManagement</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
+
+    <!-- THANH ĐIỀU HƯỚNG -->
+    <header class="app-header">
+        <nav class="navbar navbar-expand-xl app-navbar">
+            <div class="container-fluid app-navbar-inner">
+
+                <!-- LOGO -->
+                <a class="navbar-brand app-brand"
+                   asp-controller="Home"
+                   asp-action="Index">
+
+                    <span class="app-brand-icon">
+                        <i class="bi bi-people-fill"></i>
+                    </span>
+
+                    <span class="app-brand-text">
+                        <span class="app-brand-name">Club Volunteer</span>
+                        <small>Management System</small>
+                    </span>
+                </a>
+
+                <!-- NÚT MENU MOBILE -->
+                <button class="navbar-toggler app-navbar-toggler"
+                        type="button"
+                        data-bs-toggle="collapse"
+                        data-bs-target="#mainNavigation"
+                        aria-controls="mainNavigation"
+                        aria-expanded="false"
+                        aria-label="Mở menu">
+
                     <span class="navbar-toggler-icon"></span>
                 </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
+
+                <!-- MENU -->
+                <div class="collapse navbar-collapse" id="mainNavigation">
+
+                    <ul class="navbar-nav app-nav-links mx-xl-auto">
 
                         <li class="nav-item">
-                            <a class="nav-link text-dark"
+                            <a class="nav-link @(IsActive("Home", "Index") ? "active" : "")"
+                               asp-controller="Home"
+                               asp-action="Index">
+
+                                <i class="bi bi-newspaper"></i>
+                                <span>Bảng tin</span>
+                            </a>
+                        </li>
+
+                        <li class="nav-item">
+                            <a class="nav-link @(IsActive("Home", "Overview") ? "active" : "")"
+                               asp-controller="Home"
+                               asp-action="Overview">
+
+                                <i class="bi bi-grid-1x2"></i>
+                                <span>Tổng quan</span>
+                            </a>
+                        </li>
+
+                        <li class="nav-item">
+                            <a class="nav-link @(IsActive("Clubs") ? "active" : "")"
                                asp-controller="Clubs"
                                asp-action="Index">
-                                Quản lý CLB
+
+                                <i class="bi bi-people"></i>
+                                <span>Câu lạc bộ</span>
                             </a>
                         </li>
 
                         <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Bảo mật</a>
-                        </li>
-                         <li class="nav-item">
-                                 <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Overview">Tổng quan</a>
-                         </li>
-
-                        @if (User.Identity?.IsAuthenticated == true)
-                        {
-                            <li class="nav-item">
-                                <a class="nav-link text-dark"
-                                   asp-controller="ClubMembers"
-                                   asp-action="MyClubs">
-                                    CLB của tôi
-                                </a>
-                            </li>
-                        }
-
-                        @if (User.Identity?.IsAuthenticated == true)
-                        {
-                            <li class="nav-item">
-                                <a class="nav-link text-dark"
-                                   asp-controller="VolunteerHours"
-                                   asp-action="Index">
-                                    Giờ tình nguyện
-                                </a>
-                            </li>
-                        }
-
-                        @if (User.Identity?.IsAuthenticated == true)
-                        {
-                            <li class="nav-item">
-                                <a class="nav-link text-dark"
-                                   asp-controller="Certificates"
-                                   asp-action="Mine">
-                                    Giấy chứng nhận
-                                </a>
-                            </li>
-                        }
-
-
-
-                        <li class="nav-item">
-                            <a class="nav-link text-dark"
+                            <a class="nav-link @(IsActive("Events", "Index") || IsActive("Events", "Details") ? "active" : "")"
                                asp-controller="Events"
                                asp-action="Index">
-                                Sự kiện
+
+                                <i class="bi bi-calendar-event"></i>
+                                <span>Sự kiện</span>
                             </a>
                         </li>
-                      
-                        <!-- ĐÃ THÊM MỤC LỊCH SỰ KIỆN TẠI ĐÂY -->
+
                         <li class="nav-item">
-                            <a class="nav-link text-dark"
+                            <a class="nav-link @(IsActive("Events", "Calendar") ? "active" : "")"
                                asp-controller="Events"
                                asp-action="Calendar">
-                                Lịch sự kiện
+
+                                <i class="bi bi-calendar3"></i>
+                                <span>Lịch sự kiện</span>
                             </a>
                         </li>
 
                         @if (User.Identity?.IsAuthenticated == true)
                         {
-                            <li class="nav-item">
-                                <a class="nav-link text-dark"
-                                   asp-controller="EventRegistrations"
-                                   asp-action="Mine">
-                                    Sự kiện của tôi
+                            <li class="nav-item dropdown">
+
+                                <a class="nav-link dropdown-toggle @(isWorkspaceActive ? "active" : "")"
+                                   href="#"
+                                   role="button"
+                                   data-bs-toggle="dropdown"
+                                   aria-expanded="false">
+
+                                    <i class="bi bi-person-workspace"></i>
+                                    <span>Cá nhân</span>
                                 </a>
+
+                                <ul class="dropdown-menu app-workspace-menu">
+
+                                    <li>
+                                        <h6 class="dropdown-header">Không gian của tôi</h6>
+                                    </li>
+
+                                    <li>
+                                        <a class="dropdown-item"
+                                           asp-controller="ClubMembers"
+                                           asp-action="MyClubs">
+
+                                            <i class="bi bi-people me-2"></i>
+                                            CLB của tôi
+                                        </a>
+                                    </li>
+
+                                    <li>
+                                        <a class="dropdown-item"
+                                           asp-controller="EventRegistrations"
+                                           asp-action="Mine">
+
+                                            <i class="bi bi-calendar-check me-2"></i>
+                                            Sự kiện đã đăng ký
+                                        </a>
+                                    </li>
+
+                                    <li>
+                                        <a class="dropdown-item"
+                                           asp-controller="VolunteerHours"
+                                           asp-action="Index">
+
+                                            <i class="bi bi-clock-history me-2"></i>
+                                            Hồ sơ tình nguyện
+                                        </a>
+                                    </li>
+
+                                    <li>
+                                        <a class="dropdown-item"
+                                           asp-controller="Certificates"
+                                           asp-action="Mine">
+
+                                            <i class="bi bi-award me-2"></i>
+                                            Giấy chứng nhận
+                                        </a>
+                                    </li>
+
+                                    @if (User.IsInRole("Admin"))
+                                    {
+                                        <li><hr class="dropdown-divider" /></li>
+
+                                        <li>
+                                            <a class="dropdown-item"
+                                               asp-controller="Certificates"
+                                               asp-action="AdminRequests">
+
+                                                <i class="bi bi-patch-check me-2"></i>
+                                                Duyệt cấp giấy chứng nhận
+                                            </a>
+                                        </li>
+                                    }
+
+                                </ul>
                             </li>
                         }
 
                     </ul>
-                    <partial name="_LoginPartial" />
+
+                    <!-- TÀI KHOẢN -->
+                    <div class="app-account-area">
+                        <partial name="_LoginPartial" />
+                    </div>
+
                 </div>
             </div>
         </nav>
     </header>
-    <div class="container">
-        <main role="main" class="pb-3">
-            @RenderBody()
-        </main>
-    </div>
 
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - ClubVolunteerManagement - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+    <!-- NỘI DUNG CHÍNH -->
+    <main role="main" class="app-main container-fluid">
+        @RenderBody()
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="app-footer">
+
+        <div class="container-fluid app-footer-inner">
+
+            <div class="app-footer-brand">
+                <span class="app-footer-icon">
+                    <i class="bi bi-people-fill"></i>
+                </span>
+
+                <div>
+                    <strong>Club Volunteer Management</strong>
+                    <small>Hệ thống quản lý câu lạc bộ và hoạt động tình nguyện</small>
+                </div>
+            </div>
+
+            <div class="app-footer-links">
+                <a asp-controller="Home" asp-action="Overview">
+                    Giới thiệu hệ thống
+                </a>
+
+                <a asp-controller="Home" asp-action="Privacy">
+                    Quyền riêng tư
+                </a>
+            </div>
+
+            <div class="app-footer-copy">
+                © @DateTime.Now.Year Club Volunteer Management
+            </div>
+
         </div>
+
     </footer>
+
+    <!-- JAVASCRIPT -->
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
+
     @await RenderSectionAsync("Scripts", required: false)
+
 </body>
 </html>

@@ -1,85 +1,864 @@
 ﻿@model IEnumerable<ClubVolunteerManagement.Models.Club>
 
 @{
-    ViewData["Title"] = "Quản lý câu lạc bộ";
+    ViewData["Title"] = "Danh sách câu lạc bộ";
+
+    var clubList = Model?.ToList()
+        ?? new List<ClubVolunteerManagement.Models.Club>();
+
+    var isAdmin = User.IsInRole("Admin");
 }
 
-<div class="container mt-4">
+<div id="clubs-directory">
 
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2>Danh sách câu lạc bộ</h2>
+    <!-- TIÊU ĐỀ TRANG -->
+    <section class="clubs-hero">
+        <div class="clubs-hero-content">
+            <div class="clubs-eyebrow">
+                <i class="bi bi-people-fill"></i>
+                CỘNG ĐỒNG SINH VIÊN
+            </div>
 
-        <a asp-controller="Clubs"
-           asp-action="Create"
-           class="btn btn-primary">
-            + Thêm câu lạc bộ
-        </a>
-    </div>
+            <h1>Danh sách câu lạc bộ</h1>
 
+            <p>
+                Khám phá các câu lạc bộ, tìm kiếm cộng đồng phù hợp
+                và kết nối với những hoạt động sinh viên.
+            </p>
+
+            <div class="clubs-hero-count">
+                <span class="clubs-count-icon">
+                    <i class="bi bi-grid-3x3-gap-fill"></i>
+                </span>
+                <span>
+                    <strong>@clubList.Count</strong>
+                    câu lạc bộ đang được quản lý
+                </span>
+            </div>
+        </div>
+
+        <div class="clubs-hero-decoration">
+            <div class="clubs-decoration-circle circle-one"></div>
+            <div class="clubs-decoration-circle circle-two"></div>
+            <div class="clubs-decoration-icon">
+                <i class="bi bi-people-fill"></i>
+            </div>
+        </div>
+
+        @if (isAdmin)
+        {
+            <a asp-controller="Clubs"
+               asp-action="Create"
+               class="clubs-add-button">
+                <i class="bi bi-plus-lg"></i>
+                Thêm câu lạc bộ
+            </a>
+        }
+    </section>
+
+    <!-- THÔNG BÁO -->
     @if (TempData["Success"] != null)
     {
-        <div class="alert alert-success">
+        <div class="alert alert-success clubs-alert">
+            <i class="bi bi-check-circle-fill"></i>
             @TempData["Success"]
         </div>
     }
 
     @if (TempData["Error"] != null)
     {
-        <div class="alert alert-danger">
+        <div class="alert alert-danger clubs-alert">
+            <i class="bi bi-exclamation-circle-fill"></i>
             @TempData["Error"]
         </div>
     }
 
-    <table class="table table-bordered table-striped">
-        <thead class="table-dark">
-            <tr>
-                <th>Mã CLB</th>
-                <th>Tên CLB</th>
-                <th>Mô tả</th>
-                <th>Ngày tạo (UTC)</th>
-                <th>Thao tác</th>
-            </tr>
-        </thead>
+    <!-- THANH TÌM KIẾM -->
+    <section class="clubs-toolbar">
+        <div>
+            <h2>Khám phá câu lạc bộ</h2>
+            <p>Tìm kiếm và xem thông tin các câu lạc bộ hiện có</p>
+        </div>
 
-        <tbody>
-            @foreach (var club in Model)
-            {
-                <tr>
-                    <td>@club.Id</td>
-                    <td>@club.Name</td>
-                    <td>@club.Description</td>
-                    <td>
-                        @club.CreatedAtUtc.ToString("dd/MM/yyyy")
-                    </td>
-                    <td>
-                        <a asp-action="Details"
-                           asp-route-id="@club.Id"
-                           class="btn btn-info btn-sm">
-                            Chi tiết
-                        </a>
+        <div class="clubs-search">
+            <i class="bi bi-search"></i>
 
-                        <a asp-action="Edit"
-                           asp-route-id="@club.Id"
-                           class="btn btn-warning btn-sm">
-                            Sửa
-                        </a>
+            <input type="search"
+                   id="clubSearchInput"
+                   placeholder="Tìm theo tên, mô tả hoặc mã CLB..."
+                   autocomplete="off" />
 
-                        <a asp-action="Delete"
-                           asp-route-id="@club.Id"
-                           class="btn btn-danger btn-sm">
-                            Xóa
-                        </a>
-                    </td>
-                </tr>
-            }
-        </tbody>
-    </table>
+            <span id="clubResultCount">
+                @clubList.Count câu lạc bộ
+            </span>
+        </div>
+    </section>
 
-    @if (!Model.Any())
+    <!-- DANH SÁCH CARD -->
+    @if (clubList.Any())
     {
-        <div class="alert alert-info">
-            Hiện chưa có câu lạc bộ nào.
+        <section class="clubs-grid" id="clubsGrid">
+
+            @foreach (var club in clubList)
+            {
+                var searchText =
+                    $"{club.Id} {club.Name} {club.Description}";
+
+                <article class="club-card"
+                         data-club-card
+                         data-search="@searchText">
+
+                    <div class="club-card-top">
+                        <div class="club-avatar">
+                            @if (!string.IsNullOrWhiteSpace(club.LogoUrl))
+                            {
+                                <img src="@Url.Content(club.LogoUrl)"
+                                     alt="Logo @club.Name"
+                                     loading="lazy" />
+                            }
+                            else
+                            {
+                                <i class="bi bi-people-fill"></i>
+                            }
+                        </div>
+
+                        <span class="club-id">
+                            <i class="bi bi-hash"></i>
+                            CLB @club.Id
+                        </span>
+                    </div>
+
+                    <div class="club-card-body">
+                        <div class="club-category">
+                            <span></span>
+                            Câu lạc bộ
+                        </div>
+
+                        <h3>@club.Name</h3>
+
+                        <p class="club-description">
+                            @if (!string.IsNullOrWhiteSpace(club.Description))
+                            {
+                                @club.Description
+                            }
+                            else
+                            {
+                                <span class="club-no-description">
+                                    Chưa có mô tả cho câu lạc bộ này.
+                                </span>
+                            }
+                        </p>
+                    </div>
+
+                    <div class="club-card-footer">
+                        <div class="club-created">
+                            <i class="bi bi-calendar3"></i>
+                            <span>
+                                Ngày tạo
+                                <strong>
+                                    @club.CreatedAtUtc.ToString("dd/MM/yyyy")
+                                </strong>
+                            </span>
+                        </div>
+
+                        <div class="club-card-actions">
+                            <a asp-controller="Clubs"
+                               asp-action="Details"
+                               asp-route-id="@club.Id"
+                               class="club-detail-button">
+                                Chi tiết
+                                <i class="bi bi-arrow-right"></i>
+                            </a>
+
+                            @if (isAdmin)
+                            {
+                                <a asp-controller="Clubs"
+                                   asp-action="Edit"
+                                   asp-route-id="@club.Id"
+                                   class="club-icon-button edit"
+                                   title="Chỉnh sửa">
+                                    <i class="bi bi-pencil-square"></i>
+                                </a>
+
+                                <a asp-controller="Clubs"
+                                   asp-action="Delete"
+                                   asp-route-id="@club.Id"
+                                   class="club-icon-button delete"
+                                   title="Xóa câu lạc bộ">
+                                    <i class="bi bi-trash3"></i>
+                                </a>
+                            }
+                        </div>
+                    </div>
+
+                </article>
+            }
+
+        </section>
+
+        <!-- KHÔNG TÌM THẤY KẾT QUẢ -->
+        <div class="clubs-no-results" id="clubNoResults" hidden>
+            <div class="clubs-empty-icon">
+                <i class="bi bi-search"></i>
+            </div>
+
+            <h3>Không tìm thấy câu lạc bộ</h3>
+
+            <p>
+                Không có câu lạc bộ nào phù hợp với từ khóa bạn vừa nhập.
+                Hãy thử tìm kiếm bằng từ khóa khác.
+            </p>
+        </div>
+    }
+    else
+    {
+        <!-- CHƯA CÓ CÂU LẠC BỘ -->
+        <div class="clubs-empty-state">
+            <div class="clubs-empty-icon">
+                <i class="bi bi-people"></i>
+            </div>
+
+            <h3>Chưa có câu lạc bộ nào</h3>
+
+            <p>
+                Danh sách hiện chưa có dữ liệu.
+                Hãy thêm câu lạc bộ đầu tiên để bắt đầu quản lý.
+            </p>
+
+            @if (isAdmin)
+            {
+                <a asp-controller="Clubs"
+                   asp-action="Create"
+                   class="clubs-add-button">
+                    <i class="bi bi-plus-lg"></i>
+                    Thêm câu lạc bộ đầu tiên
+                </a>
+            }
         </div>
     }
 
 </div>
+
+<style>
+    /* =========================================
+           CLUB DIRECTORY - SCOPED STYLES
+           ========================================= */
+
+    #clubs-directory {
+        --clubs-primary: #4f5eea;
+        --clubs-secondary: #7650e8;
+        --clubs-text: #273451;
+        --clubs-muted: #8490a8;
+        --clubs-border: #e9edf5;
+        width: 100%;
+        padding: 20px 0 42px;
+        color: var(--clubs-text);
+    }
+
+        #clubs-directory * {
+            box-sizing: border-box;
+        }
+
+        /* HERO */
+
+        #clubs-directory .clubs-hero {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 24px;
+            min-height: 235px;
+            margin-bottom: 34px;
+            padding: 35px 40px;
+            overflow: hidden;
+            isolation: isolate;
+            background: linear-gradient(115deg, #eef1ff 0%, #f5f0ff 55%, #f0f2ff 100%);
+            border: 1px solid #e7eaff;
+            border-radius: 25px;
+        }
+
+        #clubs-directory .clubs-hero-content {
+            position: relative;
+            z-index: 2;
+            max-width: 680px;
+        }
+
+        #clubs-directory .clubs-eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 13px;
+            color: #6258d7;
+            font-size: 12px;
+            font-weight: 800;
+            letter-spacing: 1.3px;
+        }
+
+            #clubs-directory .clubs-eyebrow i {
+                font-size: 17px;
+            }
+
+        #clubs-directory .clubs-hero h1 {
+            margin: 0 0 12px;
+            color: #293657;
+            font-size: clamp(27px, 3vw, 37px);
+            font-weight: 800;
+            letter-spacing: -1.1px;
+        }
+
+        #clubs-directory .clubs-hero p {
+            max-width: 570px;
+            margin: 0;
+            color: #727f9a;
+            font-size: 15px;
+            line-height: 1.75;
+        }
+
+        #clubs-directory .clubs-hero-count {
+            display: inline-flex;
+            align-items: center;
+            gap: 11px;
+            margin-top: 23px;
+            color: #65718b;
+            font-size: 13px;
+        }
+
+            #clubs-directory .clubs-hero-count strong {
+                color: #3e4bd0;
+                font-size: 17px;
+            }
+
+        #clubs-directory .clubs-count-icon {
+            display: grid;
+            place-items: center;
+            width: 35px;
+            height: 35px;
+            color: #5c5ce5;
+            background: #fff;
+            border-radius: 11px;
+            font-size: 17px;
+        }
+
+        #clubs-directory .clubs-hero-decoration {
+            position: absolute;
+            top: 0;
+            right: 12%;
+            width: 260px;
+            height: 100%;
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        #clubs-directory .clubs-decoration-circle {
+            position: absolute;
+            border-radius: 50%;
+            background: rgba(112, 93, 230, .07);
+        }
+
+        #clubs-directory .circle-one {
+            width: 220px;
+            height: 220px;
+            top: -65px;
+            right: -20px;
+        }
+
+        #clubs-directory .circle-two {
+            width: 155px;
+            height: 155px;
+            bottom: -95px;
+            right: 85px;
+        }
+
+        #clubs-directory .clubs-decoration-icon {
+            position: absolute;
+            top: 50%;
+            right: 45px;
+            display: grid;
+            place-items: center;
+            width: 105px;
+            height: 105px;
+            transform: translateY(-50%) rotate(-8deg);
+            color: #fff;
+            background: linear-gradient(145deg, #6572f2, #8b56e9);
+            border-radius: 28px;
+            box-shadow: 0 18px 35px rgba(83, 79, 210, .24);
+            font-size: 46px;
+        }
+
+        #clubs-directory .clubs-add-button {
+            position: relative;
+            z-index: 2;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 9px;
+            flex-shrink: 0;
+            padding: 13px 19px;
+            color: #fff;
+            background: linear-gradient(110deg, #4b61ed, #7548e8);
+            border: 0;
+            border-radius: 13px;
+            box-shadow: 0 8px 19px rgba(91, 78, 224, .20);
+            font-size: 14px;
+            font-weight: 700;
+            text-decoration: none;
+            transition: transform .2s ease, box-shadow .2s ease;
+        }
+
+            #clubs-directory .clubs-add-button:hover {
+                color: #fff;
+                transform: translateY(-2px);
+                box-shadow: 0 12px 23px rgba(91, 78, 224, .27);
+            }
+
+        /* ALERTS */
+
+        #clubs-directory .clubs-alert {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 14px 18px;
+            margin-bottom: 24px;
+            border-radius: 13px;
+            font-size: 14px;
+        }
+
+        /* TOOLBAR */
+
+        #clubs-directory .clubs-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-bottom: 23px;
+        }
+
+            #clubs-directory .clubs-toolbar h2 {
+                margin: 0 0 5px;
+                color: #293657;
+                font-size: 22px;
+                font-weight: 800;
+            }
+
+            #clubs-directory .clubs-toolbar p {
+                margin: 0;
+                color: var(--clubs-muted);
+                font-size: 13px;
+            }
+
+        #clubs-directory .clubs-search {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            width: min(100%, 440px);
+            min-height: 48px;
+            padding: 0 14px;
+            background: #fff;
+            border: 1px solid #e5e9f2;
+            border-radius: 13px;
+            box-shadow: 0 4px 15px rgba(33, 49, 85, .035);
+        }
+
+            #clubs-directory .clubs-search > i {
+                color: #7770dc;
+                font-size: 17px;
+            }
+
+            #clubs-directory .clubs-search input {
+                flex: 1;
+                min-width: 0;
+                height: 44px;
+                padding: 0;
+                color: #35415c;
+                background: transparent;
+                border: none;
+                outline: none;
+                box-shadow: none;
+                font-size: 13px;
+            }
+
+                #clubs-directory .clubs-search input::placeholder {
+                    color: #a0a9bb;
+                }
+
+            #clubs-directory .clubs-search > span {
+                flex-shrink: 0;
+                color: #8a93a8;
+                font-size: 11px;
+                white-space: nowrap;
+            }
+
+        /* CARD GRID */
+
+        #clubs-directory .clubs-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 21px;
+        }
+
+        #clubs-directory .club-card {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            padding: 22px;
+            background: #fff;
+            border: 1px solid #e9edf5;
+            border-radius: 19px;
+            box-shadow: 0 5px 20px rgba(37, 51, 88, .045);
+            transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease;
+        }
+
+            #clubs-directory .club-card:hover {
+                transform: translateY(-5px);
+                border-color: #dcdfff;
+                box-shadow: 0 14px 30px rgba(54, 64, 125, .09);
+            }
+
+        #clubs-directory .club-card-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 22px;
+        }
+
+        #clubs-directory .club-avatar {
+            display: grid;
+            place-items: center;
+            flex-shrink: 0;
+            width: 67px;
+            height: 67px;
+            overflow: hidden;
+            color: #fff;
+            background: linear-gradient(145deg, #6371f0, #8355e8);
+            border-radius: 19px;
+            box-shadow: 0 7px 15px rgba(95, 85, 218, .17);
+            font-size: 29px;
+        }
+
+            #clubs-directory .club-avatar img {
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+            }
+
+        #clubs-directory .club-id {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            padding: 7px 11px;
+            color: #626bd4;
+            background: #f0f1ff;
+            border-radius: 30px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        #clubs-directory .club-card-body {
+            flex: 1;
+        }
+
+        #clubs-directory .club-category {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            margin-bottom: 10px;
+            color: #8892a8;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+            #clubs-directory .club-category span {
+                width: 7px;
+                height: 7px;
+                background: #6b72ec;
+                border-radius: 50%;
+            }
+
+        #clubs-directory .club-card h3 {
+            display: -webkit-box;
+            overflow: hidden;
+            margin: 0 0 10px;
+            color: #2d3958;
+            font-size: 19px;
+            font-weight: 800;
+            line-height: 1.4;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+        }
+
+        #clubs-directory .club-description {
+            display: -webkit-box;
+            min-height: 65px;
+            overflow: hidden;
+            margin: 0;
+            color: #7c879d;
+            font-size: 13px;
+            line-height: 1.7;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow-wrap: anywhere;
+        }
+
+        #clubs-directory .club-no-description {
+            color: #a2aabc;
+            font-style: italic;
+        }
+
+        /* CARD FOOTER */
+
+        #clubs-directory .club-card-footer {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            margin-top: 20px;
+            padding-top: 16px;
+            border-top: 1px solid #eef0f5;
+        }
+
+        #clubs-directory .club-created {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            color: #99a1b2;
+            font-size: 12px;
+        }
+
+            #clubs-directory .club-created > i {
+                color: #7473dc;
+                font-size: 16px;
+            }
+
+            #clubs-directory .club-created strong {
+                margin-left: 4px;
+                color: #56617a;
+                font-weight: 700;
+            }
+
+        #clubs-directory .club-card-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        #clubs-directory .club-detail-button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 9px;
+            min-height: 38px;
+            padding: 0 15px;
+            color: #fff;
+            background: linear-gradient(110deg, #5265ec, #7551e7);
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: 700;
+            text-decoration: none;
+            transition: filter .2s ease, transform .2s ease;
+        }
+
+            #clubs-directory .club-detail-button:hover {
+                color: #fff;
+                filter: brightness(1.07);
+                transform: translateY(-1px);
+            }
+
+        #clubs-directory .club-icon-button {
+            display: grid;
+            place-items: center;
+            width: 38px;
+            height: 38px;
+            border: 1px solid #e9edf5;
+            border-radius: 10px;
+            font-size: 15px;
+            text-decoration: none;
+            transition: background .2s ease, transform .2s ease;
+        }
+
+            #clubs-directory .club-icon-button:hover {
+                transform: translateY(-2px);
+            }
+
+            #clubs-directory .club-icon-button.edit {
+                color: #bf861d;
+                background: #fff9e9;
+                border-color: #f6edcf;
+            }
+
+                #clubs-directory .club-icon-button.edit:hover {
+                    background: #fff1c9;
+                }
+
+            #clubs-directory .club-icon-button.delete {
+                color: #df5261;
+                background: #fff2f3;
+                border-color: #f8dfe2;
+            }
+
+                #clubs-directory .club-icon-button.delete:hover {
+                    background: #ffe5e8;
+                }
+
+        /* EMPTY STATES */
+
+        #clubs-directory .clubs-empty-state,
+        #clubs-directory .clubs-no-results {
+            padding: 54px 20px;
+            text-align: center;
+            background: #fff;
+            border: 1px dashed #dfe3f0;
+            border-radius: 20px;
+        }
+
+        #clubs-directory .clubs-empty-icon {
+            display: grid;
+            place-items: center;
+            width: 76px;
+            height: 76px;
+            margin: 0 auto 18px;
+            color: #6b68df;
+            background: #f1f0ff;
+            border-radius: 23px;
+            font-size: 31px;
+        }
+
+        #clubs-directory .clubs-empty-state h3,
+        #clubs-directory .clubs-no-results h3 {
+            margin-bottom: 9px;
+            color: #303c5a;
+            font-size: 20px;
+            font-weight: 800;
+        }
+
+        #clubs-directory .clubs-empty-state p,
+        #clubs-directory .clubs-no-results p {
+            max-width: 480px;
+            margin: 0 auto 20px;
+            color: #8791a6;
+            font-size: 13px;
+            line-height: 1.7;
+        }
+
+        #clubs-directory .clubs-empty-state .clubs-add-button {
+            display: inline-flex;
+        }
+
+    /* RESPONSIVE */
+
+    @@media (max-width: 1100px) {
+        #clubs-directory .clubs-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        #clubs-directory .clubs-hero-decoration {
+            right: 3%;
+            opacity: .75;
+        }
+    }
+
+    @@media (max-width: 700px) {
+        #clubs-directory {
+            padding-top: 8px;
+        }
+
+            #clubs-directory .clubs-hero {
+                align-items: flex-start;
+                flex-direction: column;
+                min-height: auto;
+                padding: 26px 22px;
+                border-radius: 19px;
+            }
+
+                #clubs-directory .clubs-hero h1 {
+                    font-size: 27px;
+                }
+
+                #clubs-directory .clubs-hero p {
+                    font-size: 13px;
+                }
+
+            #clubs-directory .clubs-hero-decoration {
+                right: -110px;
+                opacity: .35;
+            }
+
+            #clubs-directory .clubs-add-button {
+                width: 100%;
+            }
+
+            #clubs-directory .clubs-toolbar {
+                align-items: stretch;
+                flex-direction: column;
+            }
+
+            #clubs-directory .clubs-search {
+                width: 100%;
+            }
+
+            #clubs-directory .clubs-grid {
+                grid-template-columns: 1fr;
+                gap: 15px;
+            }
+
+            #clubs-directory .club-card {
+                padding: 19px;
+            }
+    }
+</style>
+
+@section Scripts {
+    <script>
+        (() => {
+            const root = document.getElementById('clubs-directory');
+
+            if (!root) return;
+
+            const input = root.querySelector('#clubSearchInput');
+            const cards = Array.from(
+                root.querySelectorAll('[data-club-card]')
+            );
+
+            const noResults = root.querySelector('#clubNoResults');
+            const resultCount = root.querySelector('#clubResultCount');
+
+            if (!input) return;
+
+            function normalizeText(value) {
+                return (value || '')
+                    .toLocaleLowerCase('vi-VN')
+                    .normalize('NFD')
+                    .replace(/[\u0300-\u036f]/g, '')
+                    .replace(/đ/g, 'd');
+            }
+
+            function filterClubs() {
+                const keyword = normalizeText(input.value.trim());
+                let visibleCount = 0;
+
+                cards.forEach(card => {
+                    const content = normalizeText(card.dataset.search);
+                    const matched = content.includes(keyword);
+
+                    card.hidden = !matched;
+
+                    if (matched) {
+                        visibleCount++;
+                    }
+                });
+
+                if (noResults) {
+                    noResults.hidden =
+                        visibleCount !== 0 || cards.length === 0;
+                }
+
+                if (resultCount) {
+                    resultCount.textContent =
+                        `${visibleCount} / ${cards.length} câu lạc bộ`;
+                }
+            }
+
+            input.addEventListener('input', filterClubs);
+        })();
+    </script>
+}

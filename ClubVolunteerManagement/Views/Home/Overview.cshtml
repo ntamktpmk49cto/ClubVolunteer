@@ -1,106 +1,900 @@
 ﻿@model IEnumerable<ClubVolunteerManagement.Models.Event>
+@using ClubVolunteerManagement.Models
 
 @{
-    ViewData["Title"] = "Trang chủ";
+    ViewData["Title"] = "Tổng quan";
+
     int totalClubs = ViewBag.TotalClubs ?? 0;
     int totalEvents = ViewBag.TotalEvents ?? 0;
     decimal totalHours = ViewBag.TotalVolunteerHours ?? 0m;
 }
 
-<div class="container mt-4 mb-5">
-    <!-- HERO BANNER -->
-    <div class="p-5 mb-4 bg-primary text-white rounded-3 shadow-sm">
-        <div class="container-fluid py-2">
-            <h1 class="display-5 fw-bold">Kết nối Sinh viên & Hoạt động Tình nguyện</h1>
-            <p class="col-md-8 fs-5 mt-3">
-                Tham gia các câu lạc bộ, đăng ký chiến dịch tình nguyện, điểm danh nhanh bằng mã QR và tích lũy giờ hoạt động xã hội minh bạch.
-            </p>
-            <div class="d-flex flex-wrap gap-2 mt-4">
-                <a asp-controller="Events" asp-action="Index" class="btn btn-light btn-lg fw-semibold text-primary">
-                    Khám phá sự kiện
-                </a>
-                <a asp-controller="Clubs" asp-action="Index" class="btn btn-outline-light btn-lg">
-                    Danh sách Câu lạc bộ
-                </a>
-            </div>
-        </div>
-    </div>
-
-    <!-- THỐNG KÊ NHANH -->
-    <div class="row g-3 mb-5 text-center">
-        <div class="col-md-4">
-            <div class="card border-0 shadow-sm h-100">
-                <div class="card-body py-4">
-                    <div class="text-muted small text-uppercase fw-semibold">Câu lạc bộ hoạt động</div>
-                    <div class="display-6 fw-bold text-primary mt-1">@totalClubs</div>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <div class="card border-0 shadow-sm h-100">
-                <div class="card-body py-4">
-                    <div class="text-muted small text-uppercase fw-semibold">Sự kiện đã tổ chức</div>
-                    <div class="display-6 fw-bold text-success mt-1">@totalEvents</div>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <div class="card border-0 shadow-sm h-100">
-                <div class="card-body py-4">
-                    <div class="text-muted small text-uppercase fw-semibold">Tổng giờ tình nguyện</div>
-                    <div class="display-6 fw-bold text-warning mt-1">@totalHours.ToString("0.##")</div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- DANH SÁCH SỰ KIỆN NỔI BẬT -->
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h3 class="fw-bold mb-0">Sự kiện tình nguyện nổi bật</h3>
-        <a asp-controller="Events" asp-action="Index" class="btn btn-sm btn-outline-primary">
-            Xem tất cả &rarr;
-        </a>
-    </div>
-
-    @if (Model == null || !Model.Any())
-    {
-        <div class="alert alert-light border text-center py-4 text-muted">
-            Hiện chưa có sự kiện nào được công bố.
-        </div>
+<style>
+    .overview-page {
+        max-width: 1320px;
+        margin: 0 auto;
+        padding: 14px 0 42px;
     }
-    else
-    {
-        <div class="row g-4">
-            @foreach (var item in Model)
-            {
-                <div class="col-md-6 col-lg-4">
-                    <div class="card h-100 shadow-sm">
-                        <div class="card-body d-flex flex-column">
-                            <div class="d-flex justify-content-between align-items-center mb-2">
-                                <span class="badge bg-primary-subtle text-primary">@item.Club?.Name</span>
-                                <span class="badge bg-success">+@item.VolunteerHours.ToString("0.##") giờ</span>
-                            </div>
 
-                            <h5 class="card-title fw-bold">@item.Title</h5>
+    .overview-hero {
+        display: grid;
+        grid-template-columns: 1.08fr .92fr;
+        overflow: hidden;
+        min-height: 340px;
+        margin-bottom: 22px;
+        border-radius: 18px;
+        background: linear-gradient(125deg,#253e91,#4263eb 58%,#7048e8);
+        box-shadow: 0 12px 30px rgba(48,70,160,.15);
+    }
 
-                            <p class="text-muted small mb-2">
-                                <strong>Địa điểm:</strong> @item.Location
-                            </p>
-                            <p class="text-muted small mb-3">
-                                <strong>Bắt đầu:</strong> @item.StartAtUtc.AddHours(7).ToString("dd/MM/yyyy HH:mm")
-                            </p>
+    .overview-hero-content {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: center;
+        padding: 38px 38px 34px 42px;
+        color: #fff;
+    }
 
-                            <div class="mt-auto pt-2 border-top d-flex justify-content-between align-items-center">
-                                <span class="small text-secondary">Chỉ tiêu: @item.Capacity chỗ</span>
-                                <a asp-controller="Events" asp-action="Details" asp-route-id="@item.Id"
-                                   class="btn btn-sm btn-primary">
-                                    Chi tiết
-                                </a>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+    .overview-eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 7px 11px;
+        margin-bottom: 17px;
+        border: 1px solid rgba(255,255,255,.25);
+        border-radius: 30px;
+        color: rgba(255,255,255,.94);
+        background: rgba(255,255,255,.12);
+        font-size: 10px;
+        font-weight: 750;
+        letter-spacing: 1px;
+    }
+
+    .overview-hero h1 {
+        max-width: 610px;
+        color: #fff;
+        font-size: clamp(28px,3vw,41px);
+        font-weight: 850;
+        line-height: 1.2;
+        letter-spacing: -.7px;
+        margin: 0 0 15px;
+    }
+
+    .overview-hero-description {
+        max-width: 590px;
+        color: rgba(255,255,255,.88);
+        font-size: 14px;
+        line-height: 1.8;
+        margin: 0;
+    }
+
+    .overview-hero-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 24px;
+    }
+
+        .overview-hero-actions .btn {
+            min-height: 43px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 10px 17px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 750;
+        }
+
+    .overview-hero-primary {
+        color: #354fae;
+        background: #fff;
+        border: 1px solid #fff;
+    }
+
+        .overview-hero-primary:hover {
+            color: #263d91;
+            background: #edf2ff;
+            border-color: #edf2ff;
+        }
+
+    .overview-hero-secondary {
+        color: #fff;
+        background: rgba(255,255,255,.08);
+        border: 1px solid rgba(255,255,255,.55);
+    }
+
+        .overview-hero-secondary:hover {
+            color: #fff;
+            background: rgba(255,255,255,.18);
+            border-color: #fff;
+        }
+
+    .overview-hero-caption {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 24px;
+        color: rgba(255,255,255,.78);
+        font-size: 10px;
+    }
+
+        .overview-hero-caption i {
+            font-size: 14px;
+        }
+
+    .overview-hero-visual {
+        position: relative;
+        min-height: 340px;
+        overflow: hidden;
+        background: #dce6f7;
+    }
+
+        .overview-hero-visual img {
+            width: 100%;
+            height: 100%;
+            min-height: 340px;
+            display: block;
+            object-fit: cover;
+            object-position: center;
+        }
+
+        .overview-hero-visual::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(90deg,rgba(37,62,145,.22),transparent 45%);
+            pointer-events: none;
+        }
+
+    .overview-image-label {
+        position: absolute;
+        z-index: 1;
+        right: 17px;
+        bottom: 17px;
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 9px 12px;
+        border: 1px solid rgba(255,255,255,.35);
+        border-radius: 8px;
+        color: white;
+        background: rgba(24,39,83,.68);
+        backdrop-filter: blur(8px);
+        font-size: 10px;
+        font-weight: 700;
+    }
+
+    /* THỐNG KÊ */
+    .overview-stats {
+        display: grid;
+        grid-template-columns: repeat(3,minmax(0,1fr));
+        gap: 15px;
+        margin-bottom: 30px;
+    }
+
+    .overview-stat-card {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        min-height: 108px;
+        padding: 19px 21px;
+        border: 1px solid #e8edf5;
+        border-radius: 13px;
+        background: #fff;
+        box-shadow: 0 3px 13px rgba(40,55,90,.045);
+        transition: transform .2s ease,box-shadow .2s ease;
+    }
+
+        .overview-stat-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 22px rgba(40,55,90,.08);
+        }
+
+    .overview-stat-icon {
+        width: 48px;
+        height: 48px;
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 13px;
+        font-size: 21px;
+    }
+
+        .overview-stat-icon.blue {
+            color: #4263eb;
+            background: #edf2ff;
+        }
+
+        .overview-stat-icon.green {
+            color: #16845c;
+            background: #eaf8f0;
+        }
+
+        .overview-stat-icon.amber {
+            color: #bd831b;
+            background: #fff6e4;
+        }
+
+    .overview-stat-info small {
+        display: block;
+        color: #8994a8;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: .45px;
+        text-transform: uppercase;
+        margin-bottom: 5px;
+    }
+
+    .overview-stat-info strong {
+        display: block;
+        color: #293750;
+        font-size: 25px;
+        font-weight: 850;
+        line-height: 1.1;
+    }
+
+    /* LỐI TẮT */
+    .overview-section {
+        margin-top: 30px;
+    }
+
+    .overview-section-heading {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-bottom: 15px;
+    }
+
+        .overview-section-heading h2 {
+            color: #293750;
+            font-size: 19px;
+            font-weight: 800;
+            margin: 0;
+        }
+
+        .overview-section-heading p {
+            color: #8994a8;
+            font-size: 11px;
+            margin: 5px 0 0;
+        }
+
+    .overview-section-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        color: #4263eb;
+        font-size: 11px;
+        font-weight: 750;
+        text-decoration: none;
+    }
+
+        .overview-section-link:hover {
+            color: #7048e8;
+        }
+
+    .overview-shortcuts {
+        display: grid;
+        grid-template-columns: repeat(3,minmax(0,1fr));
+        gap: 13px;
+    }
+
+    .overview-shortcut {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+        min-height: 82px;
+        padding: 15px 17px;
+        border: 1px solid #e7ebf3;
+        border-radius: 12px;
+        color: #45536d;
+        background: #fff;
+        box-shadow: 0 3px 12px rgba(40,55,90,.035);
+        text-decoration: none;
+        transition: all .2s ease;
+    }
+
+        .overview-shortcut:hover {
+            color: #4263eb;
+            border-color: #cbd5f4;
+            background: #fbfcff;
+            transform: translateY(-2px);
+        }
+
+    .overview-shortcut-icon {
+        width: 42px;
+        height: 42px;
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 11px;
+        color: #4263eb;
+        background: #edf2ff;
+        font-size: 19px;
+    }
+
+    .overview-shortcut strong {
+        display: block;
+        color: #35435d;
+        font-size: 12px;
+        font-weight: 750;
+        margin-bottom: 4px;
+    }
+
+    .overview-shortcut small {
+        display: block;
+        color: #8994a8;
+        font-size: 10px;
+        line-height: 1.5;
+    }
+
+    .overview-shortcut-arrow {
+        margin-left: auto;
+        color: #a0aabd;
+    }
+
+    /* SỰ KIỆN NỔI BẬT */
+    .overview-event-grid {
+        display: grid;
+        grid-template-columns: repeat(3,minmax(0,1fr));
+        gap: 17px;
+    }
+
+    .overview-event-card {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        overflow: hidden;
+        border: 1px solid #e7ebf3;
+        border-radius: 13px;
+        background: #fff;
+        box-shadow: 0 3px 13px rgba(40,55,90,.045);
+        transition: transform .2s ease,box-shadow .2s ease;
+    }
+
+        .overview-event-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 9px 23px rgba(40,55,90,.09);
+        }
+
+    .overview-event-card-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 15px 16px 0;
+    }
+
+    .overview-event-club {
+        max-width: 65%;
+        overflow: hidden;
+        padding: 6px 9px;
+        border-radius: 6px;
+        color: #4263eb;
+        background: #edf2ff;
+        font-size: 10px;
+        font-weight: 750;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .overview-event-hours {
+        flex-shrink: 0;
+        padding: 6px 8px;
+        border-radius: 6px;
+        color: #16845c;
+        background: #eaf8f0;
+        font-size: 10px;
+        font-weight: 750;
+    }
+
+    .overview-event-body {
+        flex: 1;
+        padding: 16px;
+    }
+
+    .overview-event-title {
+        min-height: 45px;
+        color: #30405b;
+        font-size: 15px;
+        font-weight: 800;
+        line-height: 1.5;
+        margin: 0 0 12px;
+        overflow-wrap: anywhere;
+    }
+
+    .overview-event-meta {
+        display: grid;
+        gap: 9px;
+        color: #77859b;
+        font-size: 11px;
+    }
+
+        .overview-event-meta span {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+        }
+
+        .overview-event-meta i {
+            width: 15px;
+            flex-shrink: 0;
+            color: #4263eb;
+            font-size: 13px;
+        }
+
+    .overview-event-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 12px 16px;
+        border-top: 1px solid #edf0f5;
+        background: #fcfdff;
+    }
+
+    .overview-event-capacity {
+        color: #8490a3;
+        font-size: 10px;
+    }
+
+    .overview-event-footer .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 7px 11px;
+        border-radius: 7px;
+        font-size: 10px;
+        font-weight: 750;
+    }
+
+    .overview-status {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        margin-top: 11px;
+        font-size: 10px;
+        font-weight: 700;
+    }
+
+        .overview-status.published {
+            color: #3157c7;
+        }
+
+        .overview-status.progress {
+            color: #16845c;
+        }
+
+        .overview-status.completed {
+            color: #778399;
+        }
+
+    .overview-empty {
+        padding: 42px 20px;
+        border: 1px dashed #d9e0ed;
+        border-radius: 13px;
+        background: #fff;
+        text-align: center;
+        color: #8792a5;
+    }
+
+        .overview-empty i {
+            display: block;
+            color: #4263eb;
+            font-size: 30px;
+            margin-bottom: 10px;
+        }
+
+        .overview-empty strong {
+            display: block;
+            color: #35435d;
+            font-size: 14px;
+            margin-bottom: 5px;
+        }
+
+        .overview-empty p {
+            font-size: 11px;
+            margin: 0;
+        }
+
+    @@media (max-width: 991.98px) {
+        .overview-hero {
+            grid-template-columns: 1fr .8fr;
+        }
+
+        .overview-hero-content {
+            padding: 29px;
+        }
+
+        .overview-event-grid {
+            grid-template-columns: repeat(2,minmax(0,1fr));
+        }
+    }
+
+    @@media (max-width: 767.98px) {
+        .overview-page {
+            padding-top: 5px;
+        }
+
+        .overview-hero {
+            grid-template-columns: 1fr;
+        }
+
+        .overview-hero-content {
+            padding: 27px 22px;
+        }
+
+        .overview-hero-visual {
+            min-height: 210px;
+        }
+
+            .overview-hero-visual img {
+                min-height: 210px;
+                max-height: 240px;
             }
-        </div>
+
+        .overview-stats {
+            grid-template-columns: 1fr;
+            gap: 10px;
+        }
+
+        .overview-stat-card {
+            min-height: 82px;
+            padding: 14px 16px;
+        }
+
+        .overview-stat-icon {
+            width: 43px;
+            height: 43px;
+        }
+
+        .overview-shortcuts {
+            grid-template-columns: 1fr;
+        }
+
+        .overview-event-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .overview-section-heading h2 {
+            font-size: 17px;
+        }
     }
+</style>
+
+<div class="overview-page">
+
+    <!-- HERO -->
+    <section class="overview-hero">
+
+        <div class="overview-hero-content">
+
+            <div class="overview-eyebrow">
+                <i class="bi bi-stars"></i>
+                CỘNG ĐỒNG SINH VIÊN
+            </div>
+
+            <h1>
+                Kết nối sinh viên.
+                Lan tỏa giá trị.
+            </h1>
+
+            <p class="overview-hero-description">
+                Khám phá các câu lạc bộ, tham gia hoạt động tình nguyện
+                và đồng hành cùng những sự kiện ý nghĩa trong cộng đồng sinh viên.
+            </p>
+
+            <div class="overview-hero-actions">
+
+                <a asp-controller="Events"
+                   asp-action="Index"
+                   class="btn overview-hero-primary">
+
+                    <i class="bi bi-calendar-event"></i>
+                    Khám phá sự kiện
+
+                </a>
+
+                <a asp-controller="Clubs"
+                   asp-action="Index"
+                   class="btn overview-hero-secondary">
+
+                    <i class="bi bi-people"></i>
+                    Tìm câu lạc bộ
+
+                </a>
+
+            </div>
+
+            <div class="overview-hero-caption">
+                <i class="bi bi-heart-fill"></i>
+                Cùng tham gia – Cùng cống hiến – Cùng trưởng thành
+            </div>
+
+        </div>
+
+        <div class="overview-hero-visual">
+
+            <img src="~/images/anh4.jpg"
+                 asp-append-version="true"
+                 alt="Sinh viên tham gia hoạt động tình nguyện" />
+
+            <div class="overview-image-label">
+                <i class="bi bi-people-fill"></i>
+                Hoạt động vì cộng đồng
+            </div>
+
+        </div>
+
+    </section>
+
+    <!-- THỐNG KÊ -->
+    <section class="overview-stats">
+
+        <div class="overview-stat-card">
+
+            <div class="overview-stat-icon blue">
+                <i class="bi bi-people-fill"></i>
+            </div>
+
+            <div class="overview-stat-info">
+                <small>Câu lạc bộ</small>
+                <strong>@totalClubs</strong>
+            </div>
+
+        </div>
+
+        <div class="overview-stat-card">
+
+            <div class="overview-stat-icon green">
+                <i class="bi bi-calendar2-check"></i>
+            </div>
+
+            <div class="overview-stat-info">
+                <small>Sự kiện công bố / hoàn thành</small>
+                <strong>@totalEvents</strong>
+            </div>
+
+        </div>
+
+        <div class="overview-stat-card">
+
+            <div class="overview-stat-icon amber">
+                <i class="bi bi-award-fill"></i>
+            </div>
+
+            <div class="overview-stat-info">
+                <small>Tổng giờ tình nguyện</small>
+                <strong>@totalHours.ToString("0.##")</strong>
+            </div>
+
+        </div>
+
+    </section>
+
+    <!-- LỐI TẮT -->
+    <section class="overview-section">
+
+        <div class="overview-section-heading">
+
+            <div>
+                <h2>Khám phá hệ thống</h2>
+                <p>Truy cập nhanh các khu vực chính của Club Volunteer.</p>
+            </div>
+
+        </div>
+
+        <div class="overview-shortcuts">
+
+            <a asp-controller="Clubs"
+               asp-action="Index"
+               class="overview-shortcut">
+
+                <div class="overview-shortcut-icon">
+                    <i class="bi bi-people"></i>
+                </div>
+
+                <div>
+                    <strong>Câu lạc bộ</strong>
+                    <small>Tìm hiểu và tham gia các cộng đồng sinh viên.</small>
+                </div>
+
+                <i class="bi bi-arrow-right overview-shortcut-arrow"></i>
+
+            </a>
+
+            <a asp-controller="Events"
+               asp-action="Index"
+               class="overview-shortcut">
+
+                <div class="overview-shortcut-icon">
+                    <i class="bi bi-calendar-event"></i>
+                </div>
+
+                <div>
+                    <strong>Sự kiện</strong>
+                    <small>Xem thông tin và đăng ký hoạt động phù hợp.</small>
+                </div>
+
+                <i class="bi bi-arrow-right overview-shortcut-arrow"></i>
+
+            </a>
+
+            <a asp-controller="Events"
+               asp-action="Calendar"
+               class="overview-shortcut">
+
+                <div class="overview-shortcut-icon">
+                    <i class="bi bi-calendar3"></i>
+                </div>
+
+                <div>
+                    <strong>Lịch hoạt động</strong>
+                    <small>Theo dõi thời gian tổ chức các sự kiện.</small>
+                </div>
+
+                <i class="bi bi-arrow-right overview-shortcut-arrow"></i>
+
+            </a>
+
+        </div>
+
+    </section>
+
+    <!-- SỰ KIỆN NỔI BẬT -->
+    <section class="overview-section">
+
+        <div class="overview-section-heading">
+
+            <div>
+                <h2>
+                    <i class="bi bi-lightning-charge-fill text-primary me-2"></i>
+                    Sự kiện nổi bật
+                </h2>
+
+                <p>
+                    Những hoạt động được hệ thống giới thiệu đến sinh viên.
+                </p>
+            </div>
+
+            <a asp-controller="Events"
+               asp-action="Index"
+               class="overview-section-link">
+
+                Xem tất cả sự kiện
+                <i class="bi bi-arrow-right"></i>
+
+            </a>
+
+        </div>
+
+        @if (Model != null && Model.Any())
+        {
+            <div class="overview-event-grid">
+
+                @foreach (var item in Model)
+                {
+                    var clubName = item.Club?.Name ?? "Câu lạc bộ";
+
+                    var typeName = item.Type.ToString() switch
+                    {
+                        "Volunteer" => "Tình nguyện",
+                        "ClubMeeting" => "Sinh hoạt CLB",
+                        _ => item.Type.ToString()
+                    };
+
+                    var statusText = item.Status switch
+                    {
+                        EventStatus.Published => "Đã công bố",
+                        EventStatus.InProgress => "Đang diễn ra",
+                        EventStatus.Completed => "Đã kết thúc",
+                        _ => item.Status.ToString()
+                    };
+
+                    var statusClass = item.Status switch
+                    {
+                        EventStatus.Published => "published",
+                        EventStatus.InProgress => "progress",
+                        EventStatus.Completed => "completed",
+                        _ => "published"
+                    };
+
+                    <article class="overview-event-card">
+
+                        <div class="overview-event-card-top">
+
+                            <span class="overview-event-club"
+                                  title="@clubName">
+
+                                <i class="bi bi-people me-1"></i>
+                                @clubName
+
+                            </span>
+
+                            <span class="overview-event-hours">
+                                +@item.VolunteerHours.ToString("0.##") giờ
+                            </span>
+
+                        </div>
+
+                        <div class="overview-event-body">
+
+                            <h3 class="overview-event-title">
+                                @item.Title
+                            </h3>
+
+                            <div class="overview-event-meta">
+
+                                <span>
+                                    <i class="bi bi-geo-alt"></i>
+                                    @item.Location
+                                </span>
+
+                                <span>
+                                    <i class="bi bi-clock"></i>
+                                    @item.StartAtUtc.AddHours(7).ToString("HH:mm - dd/MM/yyyy")
+                                </span>
+
+                                <span>
+                                    <i class="bi bi-people"></i>
+                                    Loại hoạt động: @typeName
+                                </span>
+
+                            </div>
+
+                            <div class="overview-status @statusClass">
+                                <i class="bi bi-circle-fill"
+                                   style="font-size:7px"></i>
+                                @statusText
+                            </div>
+
+                        </div>
+
+                        <div class="overview-event-footer">
+
+                            <span class="overview-event-capacity">
+                                <i class="bi bi-person-lines-fill me-1"></i>
+                                Chỉ tiêu: @item.Capacity chỗ
+                            </span>
+
+                            <a asp-controller="Events"
+                               asp-action="Details"
+                               asp-route-id="@item.Id"
+                               class="btn btn-primary">
+
+                                Chi tiết
+                                <i class="bi bi-arrow-right"></i>
+
+                            </a>
+
+                        </div>
+
+                    </article>
+                }
+
+            </div>
+        }
+        else
+        {
+            <div class="overview-empty">
+
+                <i class="bi bi-calendar2-x"></i>
+
+                <strong>Chưa có sự kiện để giới thiệu</strong>
+
+                <p>
+                    Hiện chưa có sự kiện phù hợp được công bố trên hệ thống.
+                </p>
+
+            </div>
+        }
+
+    </section>
+
 </div>

@@ -2,26 +2,101 @@
 @using ClubVolunteerManagement.Models
 
 @inject SignInManager<ApplicationUser> SignInManager
-@inject UserManager<ApplicationUser> UserManager
-<ul class="navbar-nav">
-@if (SignInManager.IsSignedIn(User))
-{
-    <li class="nav-item">
-        <a  class="nav-link text-dark" asp-area="Identity" asp-page="/Account/Manage/Index" title="Manage">Hello @User.Identity?.Name!</a>
-    </li>
-    <li class="nav-item">
-        <form  class="form-inline" asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Action("Index", "Home", new { area = "" })">
-            <button  type="submit" class="nav-link btn btn-link text-dark">Logout</button>
-        </form>
-    </li>
-}
-else
-{
-    <li class="nav-item">
-        <a class="nav-link text-dark" asp-area="Identity" asp-page="/Account/Register">Register</a>
-    </li>
-    <li class="nav-item">
-        <a class="nav-link text-dark" asp-area="Identity" asp-page="/Account/Login">Login</a>
-    </li>
-}
+
+<ul class="navbar-nav app-account-nav">
+
+    @if (SignInManager.IsSignedIn(User))
+    {
+        <li class="nav-item dropdown">
+
+            <button class="app-account-button dropdown-toggle"
+                    type="button"
+                    data-bs-toggle="dropdown"
+                    aria-expanded="false">
+
+                <span class="app-account-avatar">
+                    <i class="bi bi-person-fill"></i>
+                </span>
+
+                <span class="app-account-name">
+                    @User.Identity?.Name
+                </span>
+
+                <i class="bi bi-chevron-down app-account-chevron"></i>
+
+            </button>
+
+            <ul class="dropdown-menu dropdown-menu-end app-account-menu">
+
+                <li class="app-account-menu-header">
+                    <span class="app-account-avatar app-account-avatar-large">
+                        <i class="bi bi-person-fill"></i>
+                    </span>
+
+                    <div>
+                        <strong>Tài khoản của bạn</strong>
+                        <small>@User.Identity?.Name</small>
+                    </div>
+                </li>
+
+                <li>
+                    <hr class="dropdown-divider" />
+                </li>
+
+                <li>
+                    <a class="dropdown-item"
+                       asp-area="Identity"
+                       asp-page="/Account/Manage/Index">
+
+                        <i class="bi bi-person-gear me-2"></i>
+                        Quản lý tài khoản
+                    </a>
+                </li>
+
+                <li>
+                    <hr class="dropdown-divider" />
+                </li>
+
+                <li>
+                    <form asp-area="Identity"
+                          asp-page="/Account/Logout"
+                          asp-route-returnUrl="@Url.Action("Index", "Home", new { area = "" })"
+                          method="post">
+
+                        <button type="submit"
+                                class="dropdown-item app-logout-item">
+
+                            <i class="bi bi-box-arrow-right me-2"></i>
+                            Đăng xuất
+                        </button>
+
+                    </form>
+                </li>
+
+            </ul>
+
+        </li>
+    }
+    else
+    {
+        <li class="nav-item">
+            <a class="app-login-link"
+               asp-area="Identity"
+               asp-page="/Account/Login">
+
+                Đăng nhập
+            </a>
+        </li>
+
+        <li class="nav-item">
+            <a class="app-register-link"
+               asp-area="Identity"
+               asp-page="/Account/Register">
+
+                <i class="bi bi-person-plus me-1"></i>
+                Đăng ký
+            </a>
+        </li>
+    }
+
 </ul>
