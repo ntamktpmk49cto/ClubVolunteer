@@ -19,3 +19,4 @@
 
 # 5. Thư mục chứa các thư viện tải về từ NuGet (Git không nên lưu thư viện)
 packages/ngrok.exe
+ngrok.exe
