@@ -199,7 +199,11 @@ namespace ClubVolunteerManagement.Areas.Identity.Pages.Account
                     user,
                     isPersistent: false);
 
-                return LocalRedirect(returnUrl);
+                // Chuyển sang trang chọn sở thích để gợi ý CLB, sự kiện phù hợp.
+                return RedirectToAction(
+                    "Interests",
+                    "Recommendations",
+                    new { area = "", onboarding = true, returnUrl });
             }
 
             // Hiển thị lỗi do Identity trả về.

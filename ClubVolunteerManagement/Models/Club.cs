@@ -17,6 +17,11 @@ public class Club
     [MaxLength(500)]
     public string? LogoUrl { get; set; }
 
+    // Lĩnh vực hoạt động của CLB (các Key trong InterestCatalog, cách nhau dấu phẩy),
+    // dùng để so khớp với sở thích của sinh viên khi gợi ý.
+    [MaxLength(500)]
+    public string? Tags { get; set; }
+
     public DateTime CreatedAtUtc { get; set; }
         = DateTime.UtcNow;
 

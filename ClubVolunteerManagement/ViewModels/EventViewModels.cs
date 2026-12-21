@@ -70,4 +70,10 @@ public class EventDetailsViewModel
     public bool CanManage { get; set; }
 
     public bool IsAdmin { get; set; }
+
+    // Sinh viên đã kết nối Google Calendar (Cách 2).
+    public bool IsGoogleCalendarConnected { get; set; }
+
+    // Lượt đăng ký này đã được tự động thêm lên Google Calendar.
+    public bool IsOnGoogleCalendar { get; set; }
 }

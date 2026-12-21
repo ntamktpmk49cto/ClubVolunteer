@@ -1,0 +1,267 @@
+﻿@model ClubVolunteerManagement.ViewModels.CertificateReviewViewModel
+@using ClubVolunteerManagement.Models
+
+@{
+    // Trang dùng chung: Ban chủ nhiệm CLB xác nhận (bước 2) và Admin duyệt cấp (bước 3).
+    ViewData["Title"] = Model.IsAdminStep
+        ? "Duyệt cấp giấy chứng nhận"
+        : "Xác nhận yêu cầu cấp giấy chứng nhận";
+
+    string confirmAction = Model.IsAdminStep ? "AdminApprove" : "ClubConfirm";
+    string rejectAction = Model.IsAdminStep ? "AdminReject" : "ClubReject";
+    string confirmText = Model.IsAdminStep ? "Duyệt cấp" : "Xác nhận đủ tiêu chí";
+}
+
+<div class="container py-4">
+
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <div>
+            <h2 class="fw-bold text-primary mb-1">@ViewData["Title"]</h2>
+
+            @if (Model.IsAdminStep)
+            {
+                <p class="text-muted mb-0">
+                    Các yêu cầu đã được Ban chủ nhiệm CLB xác nhận, chờ Admin duyệt cấp.
+                </p>
+            }
+            else
+            {
+                <p class="text-muted mb-0">
+                    Câu lạc bộ: <strong>@Model.ClubName</strong>
+                </p>
+            }
+        </div>
+
+        @if (!Model.IsAdminStep)
+        {
+            <a asp-controller="Clubs"
+               asp-action="Details"
+               asp-route-id="@Model.ClubId"
+               class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left"></i> Quay lại CLB
+            </a>
+        }
+    </div>
+
+    <div class="alert alert-info small">
+        <i class="bi bi-info-circle me-1"></i>
+        Tiêu chí: tổng giờ tình nguyện tích lũy từ
+        <strong>@Model.RequiredHours.ToString("0.##") giờ</strong> trở lên,
+        là thành viên chính thức của ít nhất 1 CLB
+        và đã tham gia hoạt động tình nguyện do CLB xác nhận tổ chức.
+        Cột <em>Giờ hiện tại</em> được tính lại khi mở trang.
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success">@TempData["Success"]</div>
+    }
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger">@TempData["Error"]</div>
+    }
+
+    <!-- CHỜ XỬ LÝ -->
+    <div class="card shadow-sm border-0 mb-4">
+
+        <div class="card-header bg-white py-3">
+            <h5 class="fw-bold mb-0">
+                Chờ xử lý
+                <span class="badge bg-warning text-dark ms-1">@Model.Pending.Count</span>
+            </h5>
+        </div>
+
+        <div class="card-body">
+
+            @if (!Model.Pending.Any())
+            {
+                <div class="text-muted">Không có yêu cầu nào đang chờ.</div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover align-middle mb-0">
+
+                        <thead class="table-dark">
+                            <tr>
+                                <th>Sinh viên</th>
+                                <th>MSSV</th>
+                                @if (Model.IsAdminStep)
+                                {
+                                    <th>CLB xác nhận</th>
+                                }
+                                <th>Giờ lúc gửi</th>
+                                <th>Giờ hiện tại</th>
+                                <th>Giờ tại CLB</th>
+                                <th>@(Model.IsAdminStep ? "CLB xác nhận lúc" : "Ngày gửi")</th>
+                                <th style="min-width: 260px;">Thao tác</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            @foreach (var r in Model.Pending)
+                            {
+                                bool enough = r.CurrentHours >= Model.RequiredHours;
+
+                                <tr>
+                                    <td>
+                                        <div class="fw-semibold">@r.StudentName</div>
+                                        <div class="small text-muted">@r.Email</div>
+                                    </td>
+
+                                    <td>@r.StudentCode</td>
+
+                                    @if (Model.IsAdminStep)
+                                    {
+                                        <td>@r.ClubName</td>
+                                    }
+
+                                    <td>@r.RequestedHours.ToString("0.##") giờ</td>
+
+                                    <td>
+                                        <span class="badge @(enough ? "bg-success" : "bg-danger")">
+                                            @r.CurrentHours.ToString("0.##") giờ
+                                        </span>
+                                    </td>
+
+                                    <td>@r.HoursInClub.ToString("0.##") giờ</td>
+
+                                    <td>
+                                        @((Model.IsAdminStep ? r.ClubConfirmedAtUtc ?? r.RequestedAtUtc : r.RequestedAtUtc)
+                                            .AddHours(7).ToString("dd/MM/yyyy HH:mm"))
+                                    </td>
+
+                                    <td>
+                                        <div class="d-flex flex-column gap-2">
+
+                                            <form asp-action="@confirmAction" method="post">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="id" value="@r.Id" />
+
+                                                <button type="submit"
+                                                        class="btn btn-success btn-sm w-100"
+                                                        disabled="@(!enough)"
+                                                        onclick="return confirm('@confirmText cho yêu cầu này?')">
+                                                    <i class="bi bi-check2-circle"></i> @confirmText
+                                                </button>
+                                            </form>
+
+                                            <form asp-action="@rejectAction"
+                                                  method="post"
+                                                  class="d-flex gap-1"
+                                                  onsubmit="return confirm('Từ chối yêu cầu này?')">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="id" value="@r.Id" />
+
+                                                <input type="text"
+                                                       name="reason"
+                                                       maxlength="500"
+                                                       class="form-control form-control-sm"
+                                                       placeholder="Lý do từ chối" />
+
+                                                <button type="submit" class="btn btn-outline-danger btn-sm">
+                                                    Từ chối
+                                                </button>
+                                            </form>
+
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+
+        </div>
+    </div>
+
+    <!-- LỊCH SỬ -->
+    <div class="card shadow-sm border-0">
+
+        <div class="card-header bg-white py-3">
+            <h5 class="fw-bold mb-0">Đã xử lý gần đây</h5>
+        </div>
+
+        <div class="card-body">
+
+            @if (!Model.History.Any())
+            {
+                <div class="text-muted">Chưa có yêu cầu nào được xử lý.</div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-bordered align-middle mb-0">
+
+                        <thead class="table-light">
+                            <tr>
+                                <th>Sinh viên</th>
+                                <th>MSSV</th>
+                                <th>CLB xác nhận</th>
+                                <th>Tổng giờ</th>
+                                <th>Trạng thái</th>
+                                <th>PDF</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            @foreach (var r in Model.History)
+                            {
+                                <tr>
+                                    <td>@r.StudentName</td>
+                                    <td>@r.StudentCode</td>
+                                    <td>@r.ClubName</td>
+                                    <td>@r.RequestedHours.ToString("0.##") giờ</td>
+
+                                    <td>
+                                        @switch (r.Status)
+                                        {
+                                            case CertificateRequestStatus.ClubConfirmed:
+                                                <span class="badge bg-info text-dark">Chờ Admin duyệt</span>
+                                                break;
+
+                                            case CertificateRequestStatus.Approved:
+                                                <span class="badge bg-success">Đã cấp</span>
+                                                break;
+
+                                            case CertificateRequestStatus.Rejected:
+                                                <span class="badge bg-danger">Từ chối</span>
+                                                if (!string.IsNullOrWhiteSpace(r.RejectReason))
+                                                {
+                                                    <div class="small text-muted mt-1">@r.RejectReason</div>
+                                                }
+                                                break;
+
+                                            default:
+                                                <span class="badge bg-secondary">@r.Status</span>
+                                                break;
+                                        }
+                                    </td>
+
+                                    <td>
+                                        @if (r.Status == CertificateRequestStatus.Approved)
+                                        {
+                                            <a asp-action="DownloadRequest"
+                                               asp-route-id="@r.Id"
+                                               class="btn btn-outline-success btn-sm">
+                                                <i class="bi bi-file-pdf"></i> Tải
+                                            </a>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">—</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+
+        </div>
+    </div>
+
+</div>

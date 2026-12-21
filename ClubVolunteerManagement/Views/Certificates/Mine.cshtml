@@ -1,13 +1,17 @@
-﻿@model List<ClubVolunteerManagement.ViewModels.CertificateListItemViewModel>
+﻿@model ClubVolunteerManagement.ViewModels.CertificateDashboardViewModel
+@using ClubVolunteerManagement.Models
 
 @{
     ViewData["Title"] = "Giấy chứng nhận của tôi";
+
+    int percent = Model.RequiredHours > 0
+        ? (int)Math.Min(100, Model.TotalHours / Model.RequiredHours * 100)
+        : 100;
 }
 
 <div class="container py-4">
 
-    <div class="d-flex justify-content-between
-                align-items-center flex-wrap gap-2 mb-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
 
         <h2 class="fw-bold text-primary mb-0">
             Giấy chứng nhận tình nguyện
@@ -23,140 +27,232 @@
 
     @if (TempData["Success"] != null)
     {
-        <div class="alert alert-success">
-            @TempData["Success"]
-        </div>
+        <div class="alert alert-success">@TempData["Success"]</div>
     }
 
     @if (TempData["Error"] != null)
     {
-        <div class="alert alert-danger">
-            @TempData["Error"]
-        </div>
+        <div class="alert alert-danger">@TempData["Error"]</div>
     }
 
-    <div class="card shadow-sm border-0">
+    <!-- TỔNG GIỜ & GỬI YÊU CẦU -->
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body p-4">
+
+            <div class="row g-4 align-items-center">
+
+                <div class="col-lg-7">
+                    <h5 class="fw-bold mb-1">Giờ tình nguyện tích lũy</h5>
+
+                    <p class="text-muted small mb-3">
+                        Cần tối thiểu <strong>@Model.RequiredHours.ToString("0.##") giờ</strong>
+                        và là thành viên chính thức của ít nhất 1 CLB để yêu cầu cấp giấy chứng nhận.
+                        Yêu cầu được gửi tới một CLB đã tổ chức hoạt động tình nguyện bạn tham gia để xác nhận.
+                    </p>
+
+                    <div class="d-flex align-items-end gap-2 mb-2">
+                        <span class="display-6 fw-bold text-success">
+                            @Model.TotalHours.ToString("0.##")
+                        </span>
+                        <span class="text-muted mb-2">
+                            / @Model.RequiredHours.ToString("0.##") giờ
+                            · @Model.ActivityCount hoạt động
+                        </span>
+                    </div>
+
+                    <div class="progress" style="height: 10px;">
+                        <div class="progress-bar bg-success"
+                             role="progressbar"
+                             style="width: @percent%"></div>
+                    </div>
+                </div>
+
+                <div class="col-lg-5">
+
+                    @if (Model.CanRequest)
+                    {
+                        <form asp-action="SendRequest" method="post">
+
+                            @Html.AntiForgeryToken()
+
+                            <label class="form-label fw-semibold small">
+                                CLB xác nhận (CLB bạn đã tham gia tình nguyện)
+                            </label>
+
+                            <select name="clubId" class="form-select mb-2" required>
+                                @foreach (var club in Model.Clubs)
+                                {
+                                    <option value="@club.ClubId">
+                                        @club.ClubName (@club.Hours.ToString("0.##") giờ)
+                                    </option>
+                                }
+                            </select>
+
+                            <button type="submit"
+                                    class="btn btn-primary w-100"
+                                    onclick="return confirm('Gửi yêu cầu cấp giấy chứng nhận?')">
+                                <i class="bi bi-send"></i>
+                                Yêu cầu cấp giấy chứng nhận
+                            </button>
+                        </form>
+                    }
+                    else
+                    {
+                        <div class="alert alert-secondary mb-0 small">
+                            <i class="bi bi-info-circle me-1"></i>
+                            @Model.CannotRequestReason
+                        </div>
+                    }
+
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- CÁC YÊU CẦU ĐÃ GỬI -->
+    <div class="card shadow-sm border-0 mb-4">
 
         <div class="card-header bg-white py-3">
-            <h5 class="fw-bold mb-0">
-                Danh sách hoạt động tình nguyện
-            </h5>
+            <h5 class="fw-bold mb-0">Yêu cầu cấp giấy chứng nhận</h5>
         </div>
 
         <div class="card-body">
 
-            @if (!Model.Any())
+            @if (!Model.Requests.Any())
             {
-                <div class="alert alert-info mb-0">
-                    Bạn chưa có hoạt động tình nguyện
-                    đủ điều kiện cấp chứng nhận.
-                </div>
+                <div class="text-muted">Bạn chưa gửi yêu cầu nào.</div>
             }
             else
             {
                 <div class="table-responsive">
-
-                    <table class="table table-bordered
-                                      table-hover align-middle">
+                    <table class="table table-bordered table-hover align-middle mb-0">
 
                         <thead class="table-dark">
                             <tr>
-                                <th>STT</th>
-                                <th>Hoạt động</th>
-                                <th>CLB tổ chức</th>
-                                <th>Ngày kết thúc</th>
-                                <th>Số giờ</th>
-                                <th>Chứng nhận</th>
+                                <th>Ngày gửi</th>
+                                <th>CLB xác nhận</th>
+                                <th>Tổng giờ</th>
+                                <th>Trạng thái</th>
+                                <th>Giấy chứng nhận</th>
                             </tr>
                         </thead>
 
                         <tbody>
-
-                            @{
-                                int stt = 1;
-                            }
-
-                            @foreach (var item in Model)
+                            @foreach (var r in Model.Requests)
                             {
                                 <tr>
-                                    <td>@stt</td>
+                                    <td>@r.RequestedAtUtc.AddHours(7).ToString("dd/MM/yyyy HH:mm")</td>
 
-                                    <td class="fw-semibold">
-                                        @item.EventTitle
-                                    </td>
-
-                                    <td>
-                                        @item.ClubName
-                                    </td>
-
-                                    <td>
-                                        @(item.EventEndAtUtc
-                                                                        .AddHours(7)
-                                                                        .ToString("dd/MM/yyyy HH:mm"))
-                            </td>
+                                    <td>@r.ClubName</td>
 
                                     <td>
                                         <span class="badge bg-success">
-                                            +@item.Hours.ToString("0.##") giờ
+                                            @r.TotalHours.ToString("0.##") giờ
                                         </span>
                                     </td>
 
                                     <td>
-                                @if (item.CertificateId.HasValue)
+                                        @switch (r.Status)
                                         {
-                                            @if (item.IsRevoked)
-                                            {
-                                                <span class="badge bg-danger">
-                                                    Đã thu hồi
-                                                </span>
-                                            }
-                                            else
-                                            {
-                                                <a asp-action="Download"
-                                                   asp-route-id="@item.CertificateId"
-                                                   class="btn btn-success btn-sm">
+                                            case CertificateRequestStatus.Pending:
+                                                <span class="badge bg-warning text-dark">Chờ CLB xác nhận</span>
+                                                break;
 
-                                                    <i class="bi bi-file-pdf"></i>
-                                                    Tải PDF
-                                                </a>
-                                            }
+                                            case CertificateRequestStatus.ClubConfirmed:
+                                                <span class="badge bg-info text-dark">CLB đã xác nhận · Chờ Admin duyệt</span>
+                                                break;
+
+                                            case CertificateRequestStatus.Approved:
+                                                <span class="badge bg-success">Đã cấp</span>
+                                                break;
+
+                                            case CertificateRequestStatus.Rejected:
+                                                <span class="badge bg-danger">Bị từ chối</span>
+                                                if (!string.IsNullOrWhiteSpace(r.RejectReason))
+                                                {
+                                                    <div class="small text-danger mt-1">
+                                                        Lý do: @r.RejectReason
+                                                    </div>
+                                                }
+                                                break;
                                         }
-                                        else if (item.CanIssue)
+                                    </td>
+
+                                    <td>
+                                        @if (r.Status == CertificateRequestStatus.Approved)
                                         {
-                                            <form asp-action="Issue"
-                                                  method="post">
-
-                                                @Html.AntiForgeryToken()
-
-                                                <input type="hidden"
-                                                       name="attendanceId"
-                                                       value="@item.AttendanceId" />
-
-                                                <button type="submit"
-                                                        class="btn btn-primary btn-sm"
-                                                        onclick="return confirm('Bạn muốn cấp giấy chứng nhận cho hoạt động này?')">
-
-                                                    <i class="bi bi-award"></i>
-                                                    Cấp chứng nhận
-                                                </button>
-                                            </form>
+                                            <a asp-action="DownloadRequest"
+                                               asp-route-id="@r.Id"
+                                               class="btn btn-success btn-sm">
+                                                <i class="bi bi-file-pdf"></i>
+                                                Nhận giấy chứng nhận (PDF)
+                                            </a>
+                                        }
+                                        else if (r.Status == CertificateRequestStatus.Rejected)
+                                        {
+                                            <span class="text-muted small">—</span>
                                         }
                                         else
                                         {
-                                            <span class="badge bg-secondary">
-                                                Chưa kết thúc hoạt động
-                                            </span>
+                                            <span class="text-muted small">Đang xử lý</span>
                                         }
                                     </td>
                                 </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
 
-                                stt++;
+        </div>
+    </div>
+
+    <!-- HOẠT ĐỘNG ĐÃ TÍNH GIỜ -->
+    <div class="card shadow-sm border-0">
+
+        <div class="card-header bg-white py-3">
+            <h5 class="fw-bold mb-0">Hoạt động tình nguyện đã được công nhận</h5>
+        </div>
+
+        <div class="card-body">
+
+            @if (!Model.Activities.Any())
+            {
+                <div class="text-muted">Bạn chưa có hoạt động tình nguyện nào được công nhận giờ.</div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-bordered align-middle mb-0">
+
+                        <thead class="table-light">
+                            <tr>
+                                <th>STT</th>
+                                <th>Hoạt động</th>
+                                <th>CLB tổ chức</th>
+                                <th>Ngày</th>
+                                <th>Số giờ</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            @{
+                                int stt = 1;
                             }
 
+                            @foreach (var a in Model.Activities)
+                            {
+                                <tr>
+                                    <td>@(stt++)</td>
+                                    <td class="fw-semibold">@a.EventTitle</td>
+                                    <td>@a.ClubName</td>
+                                    <td>@a.EventStartAtUtc.AddHours(7).ToString("dd/MM/yyyy")</td>
+                                    <td>+@a.Hours.ToString("0.##") giờ</td>
+                                </tr>
+                            }
                         </tbody>
-
                     </table>
-
                 </div>
             }
 

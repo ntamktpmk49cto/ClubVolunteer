@@ -2,92 +2,672 @@
     ViewData["Title"] = "Lịch sự kiện";
 }
 
-<div class="container-fluid py-4">
-    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
-        <div>
-            <h2 class="fw-bold mb-1">Lịch sự kiện</h2>
-            <p class="text-muted mb-0">
-                Theo dõi các sự kiện và hoạt động của CLB
-            </p>
-        </div>
-        <a asp-action="Index" class="btn btn-outline-secondary">
-            Quay lại danh sách
-        </a>
-    </div>
-
-    <div class="card shadow-sm border-0">
-        <div class="card-body">
-            <div id="calendar"></div>
-        </div>
-    </div>
-</div>
-
-<link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.20/index.global.min.css" rel="stylesheet" />
+<link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.20/index.global.min.css"
+      rel="stylesheet" />
 
 <style>
+    .calendar-page {
+        padding: 10px 0 30px;
+    }
+
+    .calendar-heading {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 15px;
+        margin-bottom: 23px;
+    }
+
+        .calendar-heading h2 {
+            color: #283650;
+            font-size: 26px;
+            font-weight: 750;
+            margin-bottom: 6px;
+        }
+
+        .calendar-heading p {
+            color: #8490a3;
+            font-size: 13px;
+            margin: 0;
+        }
+
+        .calendar-heading .btn {
+            border-radius: 8px;
+            padding: 9px 15px;
+            font-size: 13px;
+        }
+
+    .calendar-panel {
+        background: #fff;
+        border: 1px solid #e6ebf3;
+        border-radius: 14px;
+        box-shadow: 0 5px 20px rgba(40,55,90,.055);
+        overflow: hidden;
+    }
+
+    .calendar-panel-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+        padding: 18px 22px;
+        border-bottom: 1px solid #edf0f5;
+    }
+
+    .calendar-panel-heading {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .calendar-panel-icon {
+        width: 39px;
+        height: 39px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 11px;
+        color: #4263eb;
+        background: #edf2ff;
+        font-size: 18px;
+    }
+
+    .calendar-panel-heading h5 {
+        font-size: 14px;
+        font-weight: 750;
+        color: #30405b;
+        margin: 0;
+    }
+
+    .calendar-panel-heading small {
+        display: block;
+        color: #8994a8;
+        font-size: 11px;
+        margin-top: 3px;
+    }
+
+    .calendar-filter {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+    }
+
+        .calendar-filter label {
+            color: #778399;
+            font-size: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+            margin: 0;
+        }
+
+        .calendar-filter select {
+            width: 205px;
+            min-height: 36px;
+            font-size: 12px;
+        }
+
+    .calendar-content {
+        padding: 20px;
+    }
+
     #calendar {
+        width: 100%;
         max-width: 100%;
         margin: 0 auto;
+        min-height: 300px;
+    }
+
+    .calendar-error {
+        display: none;
+        margin: 12px 0;
+        padding: 12px 15px;
+        border-radius: 8px;
+        color: #842029;
+        background: #f8d7da;
+        font-size: 12px;
+    }
+
+    /* TOOLBAR */
+    .fc .fc-toolbar {
+        gap: 12px;
+        flex-wrap: wrap;
     }
 
     .fc .fc-toolbar-title {
-        font-size: 1.35rem;
-        font-weight: 700;
+        color: #293750;
+        font-size: 21px;
+        font-weight: 750;
+        text-transform: capitalize;
     }
 
-    .fc-event {
-        cursor: pointer;
-        border-radius: 4px;
-        padding: 2px 4px;
+    .fc .fc-button {
+        border-radius: 7px !important;
+        font-size: 12px;
+        font-weight: 600;
+        padding: 8px 12px;
+        box-shadow: none !important;
     }
 
     .fc .fc-button-primary {
-        background-color: #2563eb;
-        border-color: #2563eb;
+        background: #fff;
+        color: #50617b;
+        border: 1px solid #e0e6f0;
     }
 
         .fc .fc-button-primary:hover {
-            background-color: #1d4ed8;
-            border-color: #1d4ed8;
+            background: #f2f4ff;
+            color: #4263eb;
+            border-color: #cbd5f4;
+        }
+
+        .fc .fc-button-primary:not(:disabled).fc-button-active,
+        .fc .fc-button-primary:not(:disabled):active {
+            color: #fff;
+            background: linear-gradient(110deg,#4263eb,#7048e8);
+            border-color: #4263eb;
+        }
+
+    /* HEADER THỨ TRONG TUẦN */
+    .fc .fc-col-header-cell {
+        background: #f6f8fc;
+    }
+
+    .fc .fc-col-header-cell-cushion {
+        color: #697790;
+        font-size: 11px;
+        font-weight: 750;
+        padding: 12px 5px;
+        text-decoration: none;
+        text-transform: uppercase;
+        letter-spacing: .35px;
+    }
+
+    /* Ô NGÀY */
+    .fc .fc-daygrid-day {
+        transition: background .15s ease;
+    }
+
+        .fc .fc-daygrid-day:hover {
+            background: #fafbff;
         }
 
     .fc .fc-daygrid-day-number {
+        color: #46536b;
+        font-size: 12px;
+        padding: 8px 9px;
         text-decoration: none;
-        color: #333;
     }
 
-    /* CSS hiển thị cho sự kiện bị hủy */
-    .event-cancelled {
-        background-color: #e5e7eb !important;
-        border-color: #9ca3af !important;
-        color: #6b7280 !important;
-        opacity: 0.7;
-        cursor: not-allowed !important;
+    .fc .fc-day-today {
+        background: #f2f5ff !important;
     }
 
-        .event-cancelled .fc-event-title,
-        .event-cancelled .fc-event-time {
-            text-decoration: line-through;
-            color: #6b7280 !important;
+        .fc .fc-day-today .fc-daygrid-day-number {
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            min-width: 27px;
+            height: 27px;
+            margin: 4px;
+            color: #fff;
+            background: #4263eb;
+            border-radius: 50%;
         }
+
+    /* SỰ KIỆN */
+    .fc .fc-daygrid-event {
+        border: 0;
+        border-radius: 5px;
+        margin: 3px 4px;
+        padding: 4px 5px;
+        white-space: normal;
+        overflow: hidden;
+    }
+
+    .fc .fc-daygrid-dot-event {
+        align-items: flex-start;
+        border-radius: 5px;
+        padding: 5px 6px;
+    }
+
+        .fc .fc-daygrid-dot-event:hover {
+            background: #f0f3ff;
+        }
+
+    .fc .fc-daygrid-event-dot {
+        flex-shrink: 0;
+        margin-top: 4px;
+        margin-right: 6px;
+        border-width: 4px;
+    }
+
+    .fc .fc-event-title {
+        font-size: 10px;
+        font-weight: 650;
+        line-height: 1.45;
+        overflow-wrap: anywhere;
+        white-space: normal;
+    }
+
+    .fc .fc-event-time {
+        font-size: 10px;
+        font-weight: 650;
+    }
+
+    /* ======================================
+           MÀU SỰ KIỆN THEO TRẠNG THÁI
+           ====================================== */
+
+    /* ĐÃ CÔNG BỐ - XANH DƯƠNG */
+    .fc .calendar-status-published {
+        --fc-event-bg-color: #edf2ff;
+        --fc-event-border-color: #4263eb;
+        --fc-event-text-color: #3157c7;
+        color: #3157c7 !important;
+    }
+
+        .fc .calendar-status-published .fc-daygrid-event-dot {
+            border-color: #4263eb !important;
+        }
+
+        .fc .calendar-status-published .fc-event-title {
+            color: #3157c7 !important;
+        }
+
+    /* ĐANG DIỄN RA - XANH LÁ */
+    .fc .calendar-status-inprogress {
+        --fc-event-bg-color: #eaf8f0;
+        --fc-event-border-color: #16845c;
+        --fc-event-text-color: #16845c;
+        color: #16845c !important;
+    }
+
+        .fc .calendar-status-inprogress .fc-daygrid-event-dot {
+            border-color: #16845c !important;
+        }
+
+        .fc .calendar-status-inprogress .fc-event-title,
+        .fc .calendar-status-inprogress .fc-event-time {
+            color: #16845c !important;
+        }
+
+    /* ĐÃ HOÀN THÀNH - XÁM */
+    .fc .calendar-status-completed {
+        --fc-event-bg-color: #f0f2f5;
+        --fc-event-border-color: #8994a8;
+        --fc-event-text-color: #778399;
+        color: #778399 !important;
+    }
+
+        .fc .calendar-status-completed .fc-daygrid-event-dot {
+            border-color: #8994a8 !important;
+        }
+
+        .fc .calendar-status-completed .fc-event-title {
+            color: #778399 !important;
+        }
+
+    /* ĐÃ HỦY - XÁM NHẠT */
+    .fc .calendar-status-cancelled {
+        --fc-event-bg-color: #f5f5f5;
+        --fc-event-border-color: #c2c8d2;
+        --fc-event-text-color: #9aa1ae;
+        color: #9aa1ae !important;
+        opacity: .7;
+    }
+
+        .fc .calendar-status-cancelled .fc-daygrid-event-dot {
+            border-color: #c2c8d2 !important;
+        }
+
+        .fc .calendar-status-cancelled .fc-event-title {
+            color: #9aa1ae !important;
+            text-decoration: line-through;
+        }
+
+    /* XEM THÊM */
+    .fc .fc-daygrid-more-link {
+        display: inline-block;
+        color: #4263eb;
+        font-size: 10px;
+        font-weight: 700;
+        padding: 4px 7px;
+        border-radius: 5px;
+        background: #edf2ff;
+        text-decoration: none;
+    }
+
+    .fc .fc-popover {
+        border: 1px solid #e5eaf3;
+        border-radius: 10px;
+        box-shadow: 0 8px 25px rgba(40,55,90,.13);
+        overflow: hidden;
+    }
+
+    .fc .fc-popover-header {
+        padding: 10px;
+        background: #f6f8fc;
+    }
+
+    /* CHÚ THÍCH */
+    .calendar-legend {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 18px;
+        padding: 15px 22px;
+        border-top: 1px solid #edf0f5;
+        background: #fcfdff;
+    }
+
+    .calendar-legend-title {
+        color: #62718a;
+        font-size: 11px;
+        font-weight: 750;
+    }
+
+    .calendar-legend-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        color: #718096;
+        font-size: 11px;
+    }
+
+    .calendar-legend-dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+    }
+
+    .legend-published {
+        background: #4263eb;
+    }
+
+    .legend-progress {
+        background: #16845c;
+    }
+
+    .legend-completed {
+        background: #8994a8;
+    }
+
+    .legend-cancelled {
+        background: #c2c8d2;
+    }
+
+    .calendar-note {
+        display: flex;
+        align-items: flex-start;
+        gap: 9px;
+        padding: 12px 15px;
+        margin-top: 17px;
+        border-radius: 8px;
+        color: #62718a;
+        background: #f5f7fc;
+        font-size: 11px;
+        line-height: 1.6;
+    }
+
+        .calendar-note i {
+            color: #4263eb;
+            font-size: 15px;
+        }
+
+    @@media (max-width: 767.98px) {
+        .calendar-heading h2 {
+            font-size: 22px;
+        }
+
+        .calendar-panel-header {
+            padding: 14px;
+        }
+
+        .calendar-content {
+            padding: 10px;
+        }
+
+        .calendar-filter {
+            width: 100%;
+        }
+
+            .calendar-filter select {
+                flex: 1;
+                width: auto;
+            }
+
+        .fc .fc-toolbar-title {
+            font-size: 17px;
+        }
+
+        .fc .fc-toolbar-chunk {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+        }
+
+        .fc .fc-button {
+            padding: 6px 8px;
+            font-size: 10px;
+        }
+
+        .calendar-legend {
+            gap: 10px;
+            padding: 12px;
+        }
+    }
 </style>
+
+<div class="calendar-page">
+
+    <!-- TIÊU ĐỀ -->
+    <div class="calendar-heading">
+
+        <div>
+            <div class="page-eyebrow">HOẠT ĐỘNG CÂU LẠC BỘ</div>
+
+            <h2>
+                <i class="bi bi-calendar3 text-primary me-2"></i>
+                Lịch sự kiện
+            </h2>
+
+            <p>
+                Theo dõi thời gian tổ chức các sự kiện và hoạt động của câu lạc bộ.
+            </p>
+        </div>
+
+        <a asp-action="Index"
+           class="btn btn-outline-primary">
+
+            <i class="bi bi-list-ul me-1"></i>
+            Danh sách sự kiện
+        </a>
+
+    </div>
+
+    <!-- KHUNG LỊCH -->
+    <section class="calendar-panel">
+
+        <div class="calendar-panel-header">
+
+            <div class="calendar-panel-heading">
+
+                <div class="calendar-panel-icon">
+                    <i class="bi bi-calendar-week"></i>
+                </div>
+
+                <div>
+                    <h5>Lịch hoạt động</h5>
+
+                    <small>
+                        Chọn một sự kiện để xem thông tin chi tiết.
+                    </small>
+                </div>
+
+            </div>
+
+            <div class="calendar-filter">
+
+                <label for="calendarStatusFilter">
+                    Hiển thị
+                </label>
+
+                <select id="calendarStatusFilter"
+                        class="form-select form-select-sm">
+
+                    <option value="active" selected>
+                        Đang công bố / Đang diễn ra
+                    </option>
+
+                    <option value="all">
+                        Tất cả sự kiện
+                    </option>
+
+                    <option value="cancelled">
+                        Sự kiện đã hủy
+                    </option>
+
+                </select>
+
+            </div>
+
+        </div>
+
+        <div class="calendar-content">
+
+            <div id="calendarError" class="calendar-error">
+                Không thể tải danh sách sự kiện.
+            </div>
+
+            <div id="calendar"></div>
+
+        </div>
+
+        <!-- CHÚ THÍCH -->
+        <div class="calendar-legend">
+
+            <span class="calendar-legend-title">
+                CHÚ THÍCH
+            </span>
+
+            <span class="calendar-legend-item">
+                <span class="calendar-legend-dot legend-published"></span>
+                Đã công bố
+            </span>
+
+            <span class="calendar-legend-item">
+                <span class="calendar-legend-dot legend-progress"></span>
+                Đang diễn ra
+            </span>
+
+            <span class="calendar-legend-item">
+                <span class="calendar-legend-dot legend-completed"></span>
+                Đã kết thúc
+            </span>
+
+            <span class="calendar-legend-item">
+                <span class="calendar-legend-dot legend-cancelled"></span>
+                Đã hủy
+            </span>
+
+        </div>
+
+    </section>
+
+    <div class="calendar-note">
+
+        <i class="bi bi-info-circle-fill"></i>
+
+        <span>
+            Lịch mặc định ưu tiên hiển thị các sự kiện đang công bố
+            hoặc đang diễn ra. Những ngày có nhiều sự kiện sẽ được
+            thu gọn; nhấn vào mục “xem thêm” để xem đầy đủ.
+        </span>
+
+    </div>
+
+</div>
 
 <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.20/index.global.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.20/locales-all.global.min.js"></script>
 
 <script>
     document.addEventListener('DOMContentLoaded', function () {
-        const calendarEl = document.getElementById('calendar');
+
+        const calendarEl =
+            document.getElementById('calendar');
+
+        const filterEl =
+            document.getElementById('calendarStatusFilter');
+
+        const errorEl =
+            document.getElementById('calendarError');
+
+        if (!calendarEl || !filterEl) {
+            console.error('Không tìm thấy thành phần lịch.');
+            return;
+        }
+
+        if (typeof FullCalendar === 'undefined') {
+
+            if (errorEl) {
+                errorEl.style.display = 'block';
+                errorEl.textContent =
+                    'Không tải được thư viện FullCalendar. Vui lòng kiểm tra kết nối mạng.';
+            }
+
+            return;
+        }
+
+        function isEventVisible(eventData) {
+
+            const filter = filterEl.value;
+
+            const status =
+                eventData.extendedProps?.status ||
+                '';
+
+            if (filter === 'active') {
+                return status === 'Published' ||
+                    status === 'InProgress';
+            }
+
+            if (filter === 'cancelled') {
+                return status === 'Cancelled';
+            }
+
+            return true;
+        }
 
         const calendar = new FullCalendar.Calendar(calendarEl, {
+
             initialView: 'dayGridMonth',
+
             locale: 'vi',
+
             timeZone: 'local',
+
             height: 'auto',
+
+            contentHeight: 'auto',
+
+            fixedWeekCount: false,
+
             firstDay: 1,
+
             nowIndicator: true,
-            navLinks: true,
-            dayMaxEvents: true,
+
+            navLinks: false,
+
+            dayMaxEventRows: 3,
+
+            moreLinkClick: 'popover',
+
+            eventDisplay: 'list-item',
+
+            eventOrder: 'start,-duration,title',
 
             headerToolbar: {
                 left: 'prev,next today',
@@ -102,36 +682,59 @@
                 day: 'Ngày'
             },
 
-            events: {
-                url: '@Url.Action("CalendarEvents", "Events")',
-                method: 'GET',
-                failure: function () {
-                    alert('Không thể tải danh sách sự kiện!');
-                }
-            },
-
             eventTimeFormat: {
                 hour: '2-digit',
                 minute: '2-digit',
                 hour12: false
             },
 
-            // 1. Tự động gắn class CSS xám/gạch ngang nếu sự kiện bị hủy
-            eventClassNames: function (arg) {
-                const props = arg.event.extendedProps;
-                if (props.isCancelled || props.status === 'Cancelled') {
-                    return ['event-cancelled'];
+            events: {
+                url: '@Url.Action("CalendarEvents", "Events")',
+
+                method: 'GET',
+
+                failure: function (error) {
+
+                    console.error('Lỗi tải sự kiện:', error);
+
+                    if (errorEl) {
+                        errorEl.style.display = 'block';
+                        errorEl.textContent =
+                            'Không thể tải danh sách sự kiện. Vui lòng thử lại.';
+                    }
+                },
+
+                // Lọc ngay khi nhận dữ liệu, không thay đổi event
+                // trong eventsSet để tránh vòng lặp render.
+                eventDataTransform: function (eventData) {
+
+                    return isEventVisible(eventData)
+                        ? eventData
+                        : false;
                 }
-                return [];
             },
 
-            // 2. Chặn chuyển trang nếu sự kiện đã bị hủy
+            // Gắn class màu theo trạng thái từ Controller.
+            eventClassNames: function (arg) {
+
+                const status =
+                    arg.event.extendedProps.status || '';
+
+                return [
+                    'calendar-status-' + status.toLowerCase()
+                ];
+            },
+
             eventClick: function (info) {
+
                 info.jsEvent.preventDefault();
 
-                const props = info.event.extendedProps;
-                if (props.isCancelled || props.status === 'Cancelled') {
-                    alert('Sự kiện này đã bị ban tổ chức hủy bỏ!');
+                const status =
+                    info.event.extendedProps.status;
+
+                if (status === 'Cancelled') {
+
+                    alert('Sự kiện này đã bị ban tổ chức hủy bỏ.');
                     return;
                 }
 
@@ -140,20 +743,38 @@
                 }
             },
 
-            // 3. Hiển thị thông tin ghi chú khi rê chuột qua sự kiện
             eventDidMount: function (info) {
+
                 const props = info.event.extendedProps;
-                const isCancelled = props.isCancelled || props.status === 'Cancelled';
 
                 info.el.title =
                     info.event.title +
-                    '\nCLB: ' + props.clubName +
-                    '\nĐịa điểm: ' + props.location +
-                    '\nLoại: ' + props.type +
-                    (isCancelled ? '\nTrạng thái: [ĐÃ HỦY]' : '');
+                    '\nCLB: ' + (props.clubName || '') +
+                    '\nĐịa điểm: ' + (props.location || '') +
+                    '\nLoại: ' + (props.type || '') +
+                    '\nTrạng thái: ' + (props.status || '');
+            },
+
+            dateClick: function (info) {
+
+                calendar.changeView(
+                    'timeGridDay',
+                    info.dateStr
+                );
             }
         });
 
         calendar.render();
+
+        // Đổi bộ lọc thì tải lại dữ liệu từ server.
+        filterEl.addEventListener('change', function () {
+
+            if (errorEl) {
+                errorEl.style.display = 'none';
+            }
+
+            calendar.refetchEvents();
+        });
+
     });
 </script>

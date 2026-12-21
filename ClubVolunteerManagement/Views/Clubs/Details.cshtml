@@ -4,129 +4,789 @@
 @{
     ViewData["Title"] = "Chi tiết câu lạc bộ";
 
+    // Trạng thái tham gia câu lạc bộ của người dùng.
     ClubMemberStatus? status =
         ViewData["MembershipStatus"] is ClubMemberStatus value
             ? value
             : null;
 
-    bool canManage =
-        ViewData["CanManageMembers"] is true;
+    bool canManage = ViewData["CanManageMembers"] is true;
+
+    bool isAuthenticated = User.Identity?.IsAuthenticated == true;
+    bool isAdmin = User.IsInRole("Admin");
+
+    bool isManager =
+        status == ClubMemberStatus.Approved &&
+        canManage &&
+        !isAdmin;
+
+    // Thống kê câu lạc bộ.
+    int memberCount = ViewBag.MemberCount ?? 0;
+    int eventCount = ViewBag.EventCount ?? 0;
+    int pendingCount = ViewBag.PendingCount ?? 0;
+
+    var upcomingEvents =
+        ViewBag.UpcomingEvents as List<Event> ?? new List<Event>();
+
+    // Xác định nội dung trạng thái thành viên.
+    string membershipStatusClass = "guest";
+    string membershipStatusIcon = "bi bi-person-circle";
+    string membershipStatusText = "";
+
+    if (!isAuthenticated)
+    {
+        membershipStatusClass = "guest";
+        membershipStatusIcon = "bi bi-person-circle";
+
+        membershipStatusText =
+            "Bạn chưa đăng nhập. Đăng nhập để gửi yêu cầu tham gia câu lạc bộ.";
+    }
+    else if (isAdmin)
+    {
+        membershipStatusClass = "approved";
+        membershipStatusIcon = "bi bi-shield-check";
+
+        membershipStatusText =
+            "Bạn đang truy cập với quyền quản trị viên hệ thống.";
+    }
+    else if (status == null)
+    {
+        membershipStatusClass = "guest";
+        membershipStatusIcon = "bi bi-person-plus";
+
+        membershipStatusText =
+            "Bạn chưa là thành viên của câu lạc bộ này.";
+    }
+    else if (status == ClubMemberStatus.Pending)
+    {
+        membershipStatusClass = "pending";
+        membershipStatusIcon = "bi bi-hourglass-split";
+
+        membershipStatusText =
+            "Yêu cầu tham gia của bạn đang chờ Ban chủ nhiệm hoặc quản trị viên xử lý.";
+    }
+    else if (status == ClubMemberStatus.Approved)
+    {
+        membershipStatusClass = "approved";
+        membershipStatusIcon = "bi bi-check-circle-fill";
+
+        membershipStatusText =
+            "Bạn đã là thành viên chính thức của câu lạc bộ.";
+    }
+    else if (status == ClubMemberStatus.Rejected)
+    {
+        membershipStatusClass = "rejected";
+        membershipStatusIcon = "bi bi-x-circle-fill";
+
+        membershipStatusText =
+            "Yêu cầu tham gia trước đây của bạn đã bị từ chối. Bạn có thể gửi lại yêu cầu.";
+    }
+    else
+    {
+        membershipStatusClass = "guest";
+        membershipStatusIcon = "bi bi-info-circle";
+
+        membershipStatusText =
+            "Không xác định được trạng thái thành viên.";
+    }
 }
 
-<div class="container mt-4">
+<style>
+    .club-detail-page {
+        padding: 10px 0 35px;
+    }
 
-    <h2>Chi tiết câu lạc bộ</h2>
+    .club-detail-hero {
+        position: relative;
+        overflow: hidden;
+        padding: 32px;
+        border-radius: 17px;
+        color: white;
+        background: linear-gradient(115deg, #3455c8 0%, #526de0 52%, #7950d9 100%);
+        box-shadow: 0 10px 27px rgba(65,83,190,.17);
+    }
 
+        .club-detail-hero::before {
+            content: "";
+            position: absolute;
+            width: 260px;
+            height: 260px;
+            right: -80px;
+            top: -155px;
+            border-radius: 50%;
+            background: rgba(255,255,255,.07);
+        }
+
+        .club-detail-hero::after {
+            content: "";
+            position: absolute;
+            width: 190px;
+            height: 190px;
+            right: 110px;
+            bottom: -145px;
+            border: 1px solid rgba(255,255,255,.15);
+            border-radius: 50%;
+        }
+
+    .club-detail-hero-content {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        align-items: center;
+        gap: 22px;
+    }
+
+    .club-detail-logo {
+        width: 100px;
+        height: 100px;
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        border: 1px solid rgba(255,255,255,.35);
+        border-radius: 20px;
+        background: rgba(255,255,255,.16);
+        color: white;
+        font-size: 40px;
+        backdrop-filter: blur(5px);
+    }
+
+        .club-detail-logo img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+    .club-detail-hero h2 {
+        color: white;
+        font-size: 29px;
+        font-weight: 800;
+        margin: 0 0 8px;
+        overflow-wrap: anywhere;
+    }
+
+    .club-detail-hero p {
+        max-width: 650px;
+        color: rgba(255,255,255,.85);
+        font-size: 13px;
+        line-height: 1.7;
+        margin: 0;
+    }
+
+    .club-detail-code {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 10px;
+        margin-top: 12px;
+        border-radius: 20px;
+        border: 1px solid rgba(255,255,255,.23);
+        color: white;
+        background: rgba(255,255,255,.12);
+        font-size: 11px;
+        font-weight: 650;
+    }
+
+    .club-detail-stats {
+        margin-top: 20px;
+    }
+
+    .club-stat-card {
+        height: 100%;
+        display: flex;
+        align-items: center;
+        gap: 13px;
+        padding: 17px;
+        border: 1px solid #e8edf5;
+        border-radius: 12px;
+        background: #fff;
+        box-shadow: 0 3px 13px rgba(40,55,90,.045);
+        transition: transform .2s ease, box-shadow .2s ease;
+    }
+
+        .club-stat-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(40,55,90,.09);
+        }
+
+    .club-stat-icon {
+        width: 44px;
+        height: 44px;
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 12px;
+        font-size: 19px;
+    }
+
+        .club-stat-icon.members {
+            color: #4263eb;
+            background: #edf2ff;
+        }
+
+        .club-stat-icon.events {
+            color: #16845c;
+            background: #eaf8f0;
+        }
+
+        .club-stat-icon.date {
+            color: #a16b16;
+            background: #fff6e4;
+        }
+
+    .club-stat-info small {
+        display: block;
+        color: #8792a5;
+        font-size: 11px;
+        font-weight: 600;
+        margin-bottom: 4px;
+    }
+
+    .club-stat-info strong {
+        display: block;
+        color: #293750;
+        font-size: 20px;
+        font-weight: 750;
+        line-height: 1.2;
+    }
+
+    .club-detail-section {
+        margin-top: 25px;
+    }
+
+    .club-section-heading {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-bottom: 14px;
+    }
+
+        .club-section-heading h5 {
+            color: #293750;
+            font-size: 16px;
+            font-weight: 750;
+            margin: 0;
+        }
+
+        .club-section-heading p {
+            color: #8792a5;
+            font-size: 11px;
+            margin: 4px 0 0;
+        }
+
+    .club-information-card,
+    .club-membership-card {
+        height: 100%;
+        border: 1px solid #e7ebf3;
+        border-radius: 13px;
+        background: #fff;
+        box-shadow: 0 3px 13px rgba(40,55,90,.045);
+    }
+
+    .club-information-card {
+        padding: 22px;
+    }
+
+        .club-information-card h6,
+        .club-membership-card h6 {
+            color: #33425c;
+            font-size: 13px;
+            font-weight: 750;
+            margin-bottom: 14px;
+        }
+
+    .club-description {
+        color: #64728a;
+        font-size: 13px;
+        line-height: 1.85;
+        white-space: pre-line;
+        overflow-wrap: anywhere;
+    }
+
+    .club-information-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 9px;
+        padding-top: 16px;
+        margin-top: 16px;
+        border-top: 1px solid #edf0f5;
+    }
+
+    .club-meta-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        color: #7c899e;
+        font-size: 11px;
+    }
+
+    .club-membership-card {
+        padding: 22px;
+    }
+
+    .club-membership-status {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 13px;
+        margin-bottom: 14px;
+        border-radius: 9px;
+        font-size: 12px;
+        line-height: 1.6;
+    }
+
+        .club-membership-status i {
+            font-size: 19px;
+            flex-shrink: 0;
+        }
+
+        .club-membership-status.approved {
+            color: #176b47;
+            background: #edf9f2;
+            border: 1px solid #d1efdd;
+        }
+
+        .club-membership-status.pending {
+            color: #865a12;
+            background: #fff8e9;
+            border: 1px solid #f6e5bb;
+        }
+
+        .club-membership-status.rejected {
+            color: #a82c38;
+            background: #fff1f2;
+            border: 1px solid #f7d4d8;
+        }
+
+        .club-membership-status.guest {
+            color: #3c5a9e;
+            background: #edf2ff;
+            border: 1px solid #d9e2ff;
+        }
+
+    .club-membership-actions {
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+    }
+
+        .club-membership-actions .btn {
+            width: 100%;
+            padding: 9px 12px;
+            font-size: 12px;
+        }
+
+    .club-management-panel {
+        padding: 20px;
+        border: 1px solid #e3e9f5;
+        border-radius: 13px;
+        background: linear-gradient(135deg,#fff 0%,#f5f7ff 100%);
+    }
+
+    .club-management-heading {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 14px;
+    }
+
+        .club-management-heading h6 {
+            color: #33425c;
+            font-weight: 750;
+            font-size: 14px;
+            margin: 0;
+        }
+
+        .club-management-heading small {
+            color: #8994a8;
+            font-size: 10px;
+        }
+
+    .club-management-actions {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0,1fr));
+        gap: 10px;
+    }
+
+    .club-management-action {
+        min-height: 88px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 12px 7px;
+        border: 1px solid #e5eaf3;
+        border-radius: 10px;
+        background: #fff;
+        color: #53627b;
+        font-size: 11px;
+        font-weight: 650;
+        text-align: center;
+        transition: all .2s ease;
+    }
+
+        .club-management-action i {
+            color: #4263eb;
+            font-size: 21px;
+        }
+
+        .club-management-action:hover {
+            color: #4263eb;
+            border-color: #cbd5f4;
+            background: #f5f7ff;
+            transform: translateY(-3px);
+        }
+
+    .club-pending-count {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 19px;
+        height: 19px;
+        padding: 0 5px;
+        margin-left: 3px;
+        border-radius: 10px;
+        color: #fff;
+        background: #e09b27;
+        font-size: 10px;
+    }
+
+    .club-event-card {
+        height: 100%;
+        padding: 18px;
+        border: 1px solid #e8edf5;
+        border-radius: 12px;
+        background: #fff;
+        box-shadow: 0 3px 13px rgba(40,55,90,.045);
+        transition: transform .2s ease, box-shadow .2s ease;
+    }
+
+        .club-event-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(40,55,90,.09);
+        }
+
+    .club-event-date {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        color: #4263eb;
+        font-size: 11px;
+        font-weight: 700;
+        margin-bottom: 11px;
+    }
+
+    .club-event-card h6 {
+        color: #30405b;
+        font-size: 14px;
+        font-weight: 750;
+        line-height: 1.5;
+        min-height: 42px;
+        overflow-wrap: anywhere;
+    }
+
+    .club-event-location {
+        color: #8994a8;
+        font-size: 11px;
+        margin-bottom: 13px;
+    }
+
+    .club-event-card .btn {
+        font-size: 11px;
+    }
+
+    .club-empty-events {
+        padding: 28px 18px;
+        text-align: center;
+        color: #8792a5;
+        background: #fff;
+        border: 1px dashed #d9e0ed;
+        border-radius: 12px;
+        font-size: 12px;
+    }
+
+    .club-bottom-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-top: 25px;
+    }
+
+        .club-bottom-actions .btn {
+            font-size: 12px;
+            padding: 9px 14px;
+        }
+
+    @@media (max-width: 767.98px) {
+        .club-detail-hero {
+            padding: 22px 19px;
+        }
+
+        .club-detail-hero-content {
+            align-items: flex-start;
+            gap: 13px;
+        }
+
+        .club-detail-logo {
+            width: 65px;
+            height: 65px;
+            font-size: 27px;
+            border-radius: 14px;
+        }
+
+        .club-detail-hero h2 {
+            font-size: 21px;
+        }
+
+        .club-management-actions {
+            grid-template-columns: repeat(2,minmax(0,1fr));
+        }
+    }
+</style>
+
+<div class="club-detail-page">
+
+    <!-- THÔNG BÁO -->
     @if (TempData["Success"] != null)
     {
-        <div class="alert alert-success">
+        <div class="alert alert-success d-flex align-items-center gap-2">
+            <i class="bi bi-check-circle-fill"></i>
             @TempData["Success"]
         </div>
     }
 
     @if (TempData["Error"] != null)
     {
-        <div class="alert alert-danger">
+        <div class="alert alert-danger d-flex align-items-center gap-2">
+            <i class="bi bi-exclamation-circle-fill"></i>
             @TempData["Error"]
         </div>
     }
 
-    <div class="card shadow-sm mt-3">
+    <!-- BANNER CÂU LẠC BỘ -->
+    <section class="club-detail-hero">
 
-        <div class="card-body">
+        <div class="club-detail-hero-content">
 
-            <h3 class="card-title">@Model.Name</h3>
+            <div class="club-detail-logo">
 
-            <p>
-                <strong>Mã CLB:</strong>
-                @Model.Id
-            </p>
-
-            <p>
-                <strong>Mô tả:</strong>
-                @Model.Description
-            </p>
-
-            @if (!string.IsNullOrEmpty(Model.LogoUrl))
-            {
-                <img src="@Model.LogoUrl"
-                     alt="Logo CLB"
-                     style="max-width:150px"
-                     class="mb-3" />
-            }
-
-            <p>
-                <strong>Ngày tạo:</strong>
-                @Model.CreatedAtUtc.ToString("dd/MM/yyyy")
-                (UTC)
-            </p>
-
-            <hr />
-
-            @if (User.Identity?.IsAuthenticated != true)
-            {
-                <a asp-area="Identity"
-                   asp-page="/Account/Login"
-                   asp-route-returnUrl="@Context.Request.Path"
-                   class="btn btn-primary">
-                    Đăng nhập để tham gia CLB
-                </a>
-            }
-            else if (!User.IsInRole("Admin"))
-            {
-                if (status == null ||
-                status == ClubMemberStatus.Rejected)
+                @if (!string.IsNullOrWhiteSpace(Model.LogoUrl))
                 {
-                    <form asp-controller="ClubMembers"
-                          asp-action="Join"
-                          method="post"
-                          asp-antiforgery="true">
-
-                        <input type="hidden"
-                               name="clubId"
-                               value="@Model.Id" />
-
-                        <button type="submit"
-                                class="btn btn-success">
-                            Tham gia CLB
-                        </button>
-                    </form>
+                    <img src="@Model.LogoUrl"
+                         alt="Logo @Model.Name" />
                 }
-                else if (status == ClubMemberStatus.Pending)
+                else
                 {
-                    <div class="alert alert-warning">
-                        Yêu cầu tham gia đang chờ duyệt.
-                    </div>
-
-                    <form asp-controller="ClubMembers"
-                          asp-action="Leave"
-                          method="post"
-                          onsubmit="return confirm('Hủy yêu cầu tham gia CLB?')">
-
-                        @Html.AntiForgeryToken()
-
-                        <input type="hidden"
-                               name="clubId"
-                               value="@Model.Id" />
-
-                        <button type="submit"
-                                class="btn btn-outline-danger">
-                            Hủy yêu cầu
-                        </button>
-                    </form>
+                    <i class="bi bi-people-fill"></i>
                 }
-                else if (status == ClubMemberStatus.Approved)
-                {
-                    <div class="alert alert-success">
-                        Bạn đã là thành viên của CLB này.
-                    </div>
 
-                    @if (!canManage)
+            </div>
+
+            <div class="flex-grow-1">
+
+                <div class="small fw-semibold mb-2"
+                     style="color:rgba(255,255,255,.75); letter-spacing:1px;">
+
+                    CÂU LẠC BỘ SINH VIÊN
+
+                </div>
+
+                <h2>@Model.Name</h2>
+
+                <p>
+                    @(string.IsNullOrWhiteSpace(Model.Description)
+                        ? "Thông tin giới thiệu của câu lạc bộ đang được cập nhật."
+                        : Model.Description)
+                </p>
+
+                <span class="club-detail-code">
+                    <i class="bi bi-hash"></i>
+                    Mã câu lạc bộ: @Model.Id
+                </span>
+
+                @foreach (var tagKey in InterestCatalog.Parse(Model.Tags))
+                {
+                    <span class="club-detail-code ms-1">@InterestCatalog.LabelOf(tagKey)</span>
+                }
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <!-- THỐNG KÊ -->
+    <div class="row g-3 club-detail-stats">
+
+        <div class="col-6 col-lg-4">
+            <div class="club-stat-card">
+
+                <div class="club-stat-icon members">
+                    <i class="bi bi-people"></i>
+                </div>
+
+                <div class="club-stat-info">
+                    <small>Thành viên chính thức</small>
+                    <strong>@memberCount</strong>
+                </div>
+
+            </div>
+        </div>
+
+        <div class="col-6 col-lg-4">
+            <div class="club-stat-card">
+
+                <div class="club-stat-icon events">
+                    <i class="bi bi-calendar-event"></i>
+                </div>
+
+                <div class="club-stat-info">
+                    <small>Sự kiện đã công bố</small>
+                    <strong>@eventCount</strong>
+                </div>
+
+            </div>
+        </div>
+
+        <div class="col-12 col-lg-4">
+            <div class="club-stat-card">
+
+                <div class="club-stat-icon date">
+                    <i class="bi bi-calendar2-check"></i>
+                </div>
+
+                <div class="club-stat-info">
+                    <small>Ngày thành lập</small>
+                    <strong style="font-size:17px">
+                        @Model.CreatedAtUtc.AddHours(7).ToString("dd/MM/yyyy")
+                    </strong>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+
+    <!-- THÔNG TIN VÀ TRẠNG THÁI THÀNH VIÊN -->
+    <div class="row g-3 club-detail-section">
+
+        <div class="col-lg-7">
+
+            <section class="club-information-card">
+
+                <h6>
+                    <i class="bi bi-info-circle text-primary me-2"></i>
+                    Giới thiệu câu lạc bộ
+                </h6>
+
+                <div class="club-description">
+                    @(string.IsNullOrWhiteSpace(Model.Description)
+                        ? "Câu lạc bộ chưa cập nhật nội dung giới thiệu."
+                        : Model.Description)
+                </div>
+
+                <div class="club-information-meta">
+
+                    <span class="club-meta-item">
+                        <i class="bi bi-people"></i>
+                        @memberCount thành viên chính thức
+                    </span>
+
+                    <span class="club-meta-item">
+                        <i class="bi bi-calendar3"></i>
+                        Thành lập @Model.CreatedAtUtc.AddHours(7).ToString("dd/MM/yyyy")
+                    </span>
+
+                </div>
+
+            </section>
+
+        </div>
+
+        <div class="col-lg-5">
+
+            <section class="club-membership-card">
+
+                <h6>
+                    <i class="bi bi-person-check text-primary me-2"></i>
+                    Trạng thái thành viên
+                </h6>
+
+                <!-- HIỂN THỊ TRẠNG THÁI -->
+                <div class="club-membership-status @membershipStatusClass">
+
+                    <i class="@membershipStatusIcon"></i>
+
+                    <span>
+                        @membershipStatusText
+
+                        @if (isManager)
+                        {
+                            <strong> Bạn đang giữ vai trò Ban chủ nhiệm.</strong>
+                        }
+                    </span>
+
+                </div>
+
+                <div class="club-membership-actions">
+
+                    <!-- CHƯA ĐĂNG NHẬP -->
+                    @if (!isAuthenticated)
+                    {
+                        <a asp-area="Identity"
+                           asp-page="/Account/Login"
+                           asp-route-returnUrl="@Context.Request.Path"
+                           class="btn btn-primary">
+
+                            <i class="bi bi-box-arrow-in-right me-1"></i>
+                            Đăng nhập để tham gia
+
+                        </a>
+                    }
+
+                    <!-- CHƯA GỬI YÊU CẦU -->
+                    @if (isAuthenticated &&
+                         !isAdmin &&
+                         status == null)
+                    {
+                        <form asp-controller="ClubMembers"
+                              asp-action="Join"
+                              method="post">
+
+                            @Html.AntiForgeryToken()
+
+                            <input type="hidden"
+                                   name="clubId"
+                                   value="@Model.Id" />
+
+                            <button type="submit"
+                                    class="btn btn-primary">
+
+                                <i class="bi bi-person-plus me-1"></i>
+                                Gửi yêu cầu tham gia
+
+                            </button>
+
+                        </form>
+                    }
+
+                    <!-- ĐANG CHỜ DUYỆT -->
+                    @if (isAuthenticated &&
+                         !isAdmin &&
+                         status == ClubMemberStatus.Pending)
                     {
                         <form asp-controller="ClubMembers"
                               asp-action="Leave"
                               method="post"
-                              onsubmit="return confirm('Bạn chắc chắn muốn rời CLB?')">
+                              onsubmit="return confirm('Bạn muốn hủy yêu cầu tham gia CLB này?')">
 
                             @Html.AntiForgeryToken()
 
@@ -136,49 +796,311 @@
 
                             <button type="submit"
                                     class="btn btn-outline-danger">
-                                Rời CLB
+
+                                <i class="bi bi-x-circle me-1"></i>
+                                Hủy yêu cầu tham gia
+
                             </button>
+
                         </form>
                     }
-                }
-            }
 
-            <div class="mt-3 d-flex gap-2 flex-wrap">
+                    <!-- THÀNH VIÊN CHÍNH THỨC, KHÔNG CÓ QUYỀN QUẢN LÝ -->
+                    @if (isAuthenticated &&
+                         !isAdmin &&
+                         status == ClubMemberStatus.Approved &&
+                         !canManage)
+                    {
+                        <form asp-controller="ClubMembers"
+                              asp-action="Leave"
+                              method="post"
+                              onsubmit="return confirm('Bạn chắc chắn muốn rời khỏi CLB?')">
 
-                @if (canManage)
-                {
-                    <a asp-controller="ClubMembers"
-                       asp-action="Pending"
-                       asp-route-clubId="@Model.Id"
-                       class="btn btn-primary">
+                            @Html.AntiForgeryToken()
+
+                            <input type="hidden"
+                                   name="clubId"
+                                   value="@Model.Id" />
+
+                            <button type="submit"
+                                    class="btn btn-outline-danger">
+
+                                <i class="bi bi-box-arrow-right me-1"></i>
+                                Rời khỏi câu lạc bộ
+
+                            </button>
+
+                        </form>
+                    }
+
+                    <!-- YÊU CẦU BỊ TỪ CHỐI -->
+                    @if (isAuthenticated &&
+                         !isAdmin &&
+                         status == ClubMemberStatus.Rejected)
+                    {
+                        <form asp-controller="ClubMembers"
+                              asp-action="Join"
+                              method="post">
+
+                            @Html.AntiForgeryToken()
+
+                            <input type="hidden"
+                                   name="clubId"
+                                   value="@Model.Id" />
+
+                            <button type="submit"
+                                    class="btn btn-primary">
+
+                                <i class="bi bi-arrow-repeat me-1"></i>
+                                Gửi lại yêu cầu
+
+                            </button>
+
+                        </form>
+                    }
+
+                </div>
+
+            </section>
+
+        </div>
+
+    </div>
+
+    <!-- KHU VỰC QUẢN LÝ -->
+    @if (canManage)
+    {
+        <section class="club-detail-section club-management-panel">
+
+            <div class="club-management-heading">
+
+                <h6>
+                    <i class="bi bi-sliders text-primary me-2"></i>
+                    Công cụ quản lý câu lạc bộ
+                </h6>
+
+                <small>
+                    Chỉ dành cho người có quyền quản lý
+                </small>
+
+            </div>
+
+            <div class="club-management-actions">
+
+                <a asp-controller="ClubMembers"
+                   asp-action="Pending"
+                   asp-route-clubId="@Model.Id"
+                   class="club-management-action">
+
+                    <i class="bi bi-person-check"></i>
+
+                    <span>
                         Duyệt thành viên
-                    </a>
 
-                    <a asp-controller="ClubMembers"
-                       asp-action="Members"
-                       asp-route-clubId="@Model.Id"
-                       class="btn btn-info text-white">
-                        Danh sách thành viên
-                    </a>
-                }
+                        @if (pendingCount > 0)
+                        {
+                            <span class="club-pending-count">
+                                @pendingCount
+                            </span>
+                        }
+                    </span>
 
-                @if (User.IsInRole("Admin"))
-                {
-                    <a asp-action="Edit"
-                       asp-route-id="@Model.Id"
-                       class="btn btn-warning">
-                        Chỉnh sửa CLB
-                    </a>
-                }
+                </a>
 
-                <a asp-action="Index"
-                   class="btn btn-secondary">
-                    Quay lại
+                <a asp-controller="ClubMembers"
+                   asp-action="Members"
+                   asp-route-clubId="@Model.Id"
+                   class="club-management-action">
+
+                    <i class="bi bi-people"></i>
+                    <span>Danh sách thành viên</span>
+
+                </a>
+
+                <a asp-controller="ClubMembers"
+                   asp-action="Stats"
+                   asp-route-clubId="@Model.Id"
+                   class="club-management-action">
+
+                    <i class="bi bi-bar-chart-line"></i>
+                    <span>Thống kê thành viên</span>
+
+                </a>
+
+                <a asp-controller="ClubMembers"
+                   asp-action="ExportMembersExcel"
+                   asp-route-clubId="@Model.Id"
+                   class="club-management-action">
+
+                    <i class="bi bi-file-earmark-excel"></i>
+                    <span>Xuất Excel</span>
+
+                </a>
+
+                <a asp-controller="Certificates"
+                   asp-action="ClubRequests"
+                   asp-route-clubId="@Model.Id"
+                   class="club-management-action">
+
+                    <i class="bi bi-award"></i>
+                    <span>Xác nhận giấy chứng nhận</span>
+
+                </a>
+
+            </div>
+
+        </section>
+    }
+
+    <!-- CHỨC NĂNG DÀNH CHO ADMIN -->
+    @if (isAdmin)
+    {
+        <div class="club-bottom-actions">
+
+            <span class="text-muted small">
+                <i class="bi bi-shield-lock me-1"></i>
+                Quản trị câu lạc bộ
+            </span>
+
+            <div class="d-flex flex-wrap gap-2">
+
+                <a asp-action="Edit"
+                   asp-route-id="@Model.Id"
+                   class="btn btn-warning">
+
+                    <i class="bi bi-pencil-square me-1"></i>
+                    Chỉnh sửa CLB
+
+                </a>
+
+                <a asp-action="Delete"
+                   asp-route-id="@Model.Id"
+                   class="btn btn-outline-danger">
+
+                    <i class="bi bi-trash me-1"></i>
+                    Xóa CLB
+
                 </a>
 
             </div>
 
         </div>
+    }
+
+    <!-- SỰ KIỆN SẮP TỚI -->
+    <section class="club-detail-section">
+
+        <div class="club-section-heading">
+
+            <div>
+                <h5>
+                    <i class="bi bi-calendar-event text-primary me-2"></i>
+                    Sự kiện sắp diễn ra
+                </h5>
+
+                <p>
+                    Các hoạt động đã được câu lạc bộ công bố.
+                </p>
+            </div>
+
+            <a asp-controller="Events"
+               asp-action="Index"
+               class="btn btn-outline-primary btn-sm">
+
+                Xem tất cả sự kiện
+                <i class="bi bi-arrow-right ms-1"></i>
+
+            </a>
+
+        </div>
+
+        @if (upcomingEvents.Any())
+        {
+            <div class="row g-3">
+
+                @foreach (var item in upcomingEvents)
+                {
+                    <div class="col-md-6 col-lg-4">
+
+                        <div class="club-event-card">
+
+                            <div class="club-event-date">
+
+                                <i class="bi bi-calendar2-week"></i>
+
+                                @item.StartAtUtc.AddHours(7).ToString("HH:mm - dd/MM/yyyy")
+
+                            </div>
+
+                            <h6>
+                                @item.Title
+                            </h6>
+
+                            <div class="club-event-location">
+
+                                <i class="bi bi-geo-alt me-1"></i>
+                                @item.Location
+
+                            </div>
+
+                            <div class="d-flex justify-content-between align-items-center">
+
+                                <span class="badge bg-primary-subtle text-primary">
+                                    @item.Type
+                                </span>
+
+                                <a asp-controller="Events"
+                                   asp-action="Details"
+                                   asp-route-id="@item.Id"
+                                   class="btn btn-outline-primary btn-sm">
+
+                                    Chi tiết
+                                    <i class="bi bi-arrow-right ms-1"></i>
+
+                                </a>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+                }
+
+            </div>
+        }
+        else
+        {
+            <div class="club-empty-events">
+
+                <i class="bi bi-calendar2-x fs-3 d-block mb-2"></i>
+
+                Hiện chưa có sự kiện sắp diễn ra được công bố.
+
+            </div>
+        }
+
+    </section>
+
+    <!-- NÚT QUAY LẠI -->
+    <div class="club-bottom-actions">
+
+        <a asp-action="Index"
+           class="btn btn-outline-secondary">
+
+            <i class="bi bi-arrow-left me-1"></i>
+            Quay lại danh sách câu lạc bộ
+
+        </a>
+
+        <a asp-controller="Events"
+           asp-action="Calendar"
+           class="btn btn-outline-primary">
+
+            <i class="bi bi-calendar3 me-1"></i>
+            Xem lịch hoạt động
+
+        </a>
+
     </div>
 
 </div>

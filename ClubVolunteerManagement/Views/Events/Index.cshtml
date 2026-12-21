@@ -5,153 +5,723 @@
     ViewData["Title"] = "Danh sách sự kiện";
 }
 
-<div class="container mt-4">
+<style>
+    .events-page {
+        padding: 24px 0 36px;
+        color: #243247;
+    }
 
-    <div class="d-flex justify-content-between align-items-center mb-4">
-    <h2 class="mb-0 fw-bold">Danh sách sự kiện</h2>
-    <div class="d-flex gap-2">
-        <!-- Nút Tạo sự kiện chỉ dành cho Admin / Manager -->
-        @if (User.IsInRole("Admin") || User.IsInRole("ClubManager"))
-        {
-            <a asp-action="Create" class="btn btn-primary">
-                <i class="bi bi-plus-lg"></i> + Tạo sự kiện
-            </a>
+    .events-heading {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 20px;
+        margin-bottom: 24px;
+    }
+
+    .events-heading-content {
+        min-width: 0;
+    }
+
+    .events-eyebrow {
+        color: #2563eb;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        margin-bottom: 7px;
+    }
+
+    .events-title {
+        font-size: 27px;
+        font-weight: 700;
+        color: #1e293b;
+        margin: 0 0 7px;
+        letter-spacing: -0.5px;
+    }
+
+    .events-description {
+        color: #718096;
+        font-size: 14px;
+        margin: 0;
+        line-height: 1.6;
+    }
+
+    .events-heading-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        flex-shrink: 0;
+    }
+
+    .events-heading-actions .btn {
+        min-height: 40px;
+        padding: 9px 15px;
+        border-radius: 7px;
+        font-size: 13px;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        transition: background-color .18s ease, border-color .18s ease;
+    }
+
+    .events-create-btn {
+        background: #2563eb;
+        border-color: #2563eb;
+    }
+
+    .events-create-btn:hover {
+        background: #1d4ed8;
+        border-color: #1d4ed8;
+    }
+
+    .events-calendar-btn {
+        color: #2563eb;
+        border-color: #cbd8ed;
+        background: #fff;
+    }
+
+    .events-calendar-btn:hover {
+        color: #1d4ed8;
+        background: #f0f5ff;
+        border-color: #9bb8eb;
+    }
+
+    .events-alert {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        border-radius: 8px;
+        padding: 12px 16px;
+        font-size: 14px;
+        margin-bottom: 16px;
+    }
+
+    .events-list-card {
+        background: #fff;
+        border: 1px solid #e5eaf1;
+        border-radius: 11px;
+        overflow: hidden;
+        box-shadow: 0 3px 12px rgba(30, 50, 80, .035);
+    }
+
+    .events-list-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        padding: 17px 20px;
+        border-bottom: 1px solid #edf0f4;
+    }
+
+    .events-list-header h5 {
+        font-size: 15px;
+        font-weight: 700;
+        margin: 0;
+        color: #263449;
+    }
+
+    .events-count {
+        color: #52647d;
+        background: #f1f5f9;
+        border: 1px solid #e5eaf1;
+        padding: 5px 11px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .events-table-responsive {
+        width: 100%;
+    }
+
+    .events-table {
+        width: 100%;
+        min-width: 1050px;
+        margin: 0;
+        border-collapse: separate;
+        border-spacing: 0;
+    }
+
+    .events-table thead th {
+        background: #f7f9fc;
+        color: #64748b;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: .45px;
+        text-transform: uppercase;
+        padding: 14px 15px;
+        border-top: 0;
+        border-bottom: 1px solid #e7ecf2;
+        border-right: 0;
+        white-space: nowrap;
+    }
+
+    .events-table tbody td {
+        padding: 15px;
+        color: #475569;
+        font-size: 13px;
+        vertical-align: middle;
+        border-bottom: 1px solid #edf0f4;
+        border-right: 0;
+        background: #fff;
+    }
+
+    .events-table tbody tr:last-child td {
+        border-bottom: 0;
+    }
+
+    .events-table tbody tr {
+        transition: background-color .15s ease;
+    }
+
+    .events-table tbody tr:hover td {
+        background: #f8faff;
+    }
+
+    .event-name {
+        color: #243247;
+        font-weight: 600;
+        font-size: 13px;
+        line-height: 1.5;
+        min-width: 150px;
+        overflow-wrap: anywhere;
+    }
+
+    .event-club {
+        color: #52647d;
+        font-weight: 500;
+    }
+
+    .event-type {
+        display: inline-flex;
+        align-items: center;
+        background: #f0f5ff;
+        color: #315b9b;
+        padding: 5px 9px;
+        border-radius: 5px;
+        font-size: 11px;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .event-date {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: #475569;
+        white-space: nowrap;
+    }
+
+    .event-date i {
+        color: #7890ad;
+        font-size: 14px;
+    }
+
+    .event-capacity {
+        color: #334155;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .event-status {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 9px;
+        border-radius: 5px;
+        font-size: 11px;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .event-status::before {
+        content: "";
+        display: inline-block;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: currentColor;
+    }
+
+    .status-draft {
+        background: #f1f5f9;
+        color: #64748b;
+    }
+
+    .status-pending {
+        background: #fff7e6;
+        color: #a16207;
+    }
+
+    .status-published {
+        background: #eff6ff;
+        color: #2563eb;
+    }
+
+    .status-progress {
+        background: #ecfdf5;
+        color: #16835d;
+    }
+
+    .status-completed {
+        background: #f1f5f9;
+        color: #64748b;
+    }
+
+    .status-cancelled {
+        background: #fef2f2;
+        color: #dc2626;
+    }
+
+    .status-default {
+        background: #f1f5f9;
+        color: #64748b;
+    }
+
+    .event-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        min-width: 245px;
+    }
+
+    .event-actions form {
+        display: inline-flex;
+        margin: 0;
+    }
+
+    .event-action-btn {
+        border-radius: 5px;
+        font-size: 11px;
+        font-weight: 600;
+        padding: 6px 9px;
+        line-height: 1.3;
+        white-space: nowrap;
+        border: 1px solid transparent;
+        transition: background-color .15s ease, border-color .15s ease;
+    }
+
+    .event-action-details {
+        background: #2563eb;
+        border-color: #2563eb;
+        color: #fff;
+    }
+
+    .event-action-details:hover {
+        background: #1d4ed8;
+        border-color: #1d4ed8;
+        color: #fff;
+    }
+
+    .event-action-qr {
+        background: #fff;
+        border-color: #cbd5e1;
+        color: #475569;
+    }
+
+    .event-action-qr:hover {
+        background: #f1f5f9;
+        color: #1e293b;
+    }
+
+    .event-action-edit {
+        background: #fff7e6;
+        border-color: #f5d58b;
+        color: #946200;
+    }
+
+    .event-action-edit:hover {
+        background: #ffedc2;
+        color: #7c5100;
+    }
+
+    .event-action-submit {
+        background: #eff6ff;
+        border-color: #bfdbfe;
+        color: #1d4ed8;
+    }
+
+    .event-action-submit:hover {
+        background: #dbeafe;
+        color: #1e40af;
+    }
+
+    .event-action-approve {
+        background: #ecfdf5;
+        border-color: #a7f3d0;
+        color: #047857;
+    }
+
+    .event-action-approve:hover {
+        background: #d1fae5;
+        color: #065f46;
+    }
+
+    .event-action-cancel {
+        background: #fff;
+        border-color: #fecaca;
+        color: #dc2626;
+    }
+
+    .event-action-cancel:hover {
+        background: #fef2f2;
+        color: #b91c1c;
+    }
+
+    .events-empty {
+        text-align: center;
+        padding: 55px 20px;
+        background: #fff;
+    }
+
+    .events-empty-icon {
+        width: 55px;
+        height: 55px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 12px;
+        margin: 0 auto 15px;
+        color: #7890ad;
+        background: #f1f5f9;
+        font-size: 24px;
+    }
+
+    .events-empty h5 {
+        font-size: 16px;
+        color: #334155;
+        font-weight: 700;
+        margin-bottom: 7px;
+    }
+
+    .events-empty p {
+        font-size: 13px;
+        color: #8793a5;
+        margin: 0;
+    }
+
+    @@media (max-width: 768px) {
+        .events-page {
+            padding-top: 15px;
         }
 
-        <!-- Nút Lịch sự kiện cho TẤT CẢ mọi người (bao gồm Sinh viên) -->
-        <a asp-action="Calendar" class="btn btn-outline-primary">
-            <i class="bi bi-calendar3"></i> Lịch sự kiện
-        </a>
-    </div>
-</div>
+        .events-heading {
+            align-items: flex-start;
+            flex-direction: column;
+            gap: 16px;
+        }
 
+        .events-heading-actions {
+            width: 100%;
+        }
+
+        .events-heading-actions .btn {
+            flex: 1;
+        }
+
+        .events-title {
+            font-size: 23px;
+        }
+
+        .events-list-header {
+            padding: 14px;
+        }
+    }
+</style>
+
+<div class="events-page">
+
+    <!-- TIÊU ĐỀ VÀ NÚT CHỨC NĂNG -->
+    <div class="events-heading">
+
+        <div class="events-heading-content">
+            <div class="events-eyebrow">
+                QUẢN LÝ HOẠT ĐỘNG
+            </div>
+
+            <h2 class="events-title">
+                Danh sách sự kiện
+            </h2>
+
+            <p class="events-description">
+                Theo dõi và quản lý các sự kiện, hoạt động của câu lạc bộ.
+            </p>
+        </div>
+
+        <div class="events-heading-actions">
+
+            @if (User.IsInRole("Admin") || User.IsInRole("ClubManager"))
+            {
+                <a asp-action="Create"
+                   class="btn btn-primary events-create-btn">
+                    <i class="bi bi-plus-lg"></i>
+                    Tạo sự kiện
+                </a>
+            }
+
+            <a asp-action="Calendar"
+               class="btn events-calendar-btn">
+                <i class="bi bi-calendar3"></i>
+                Lịch sự kiện
+            </a>
+
+        </div>
+    </div>
+
+    <!-- THÔNG BÁO -->
     @if (TempData["Success"] != null)
     {
-        <div class="alert alert-success">
-            @TempData["Success"]
+        <div class="alert alert-success events-alert">
+            <i class="bi bi-check-circle-fill"></i>
+            <span>@TempData["Success"]</span>
         </div>
     }
 
     @if (TempData["Error"] != null)
     {
-        <div class="alert alert-danger">
-            @TempData["Error"]
+        <div class="alert alert-danger events-alert">
+            <i class="bi bi-exclamation-circle-fill"></i>
+            <span>@TempData["Error"]</span>
         </div>
     }
 
-    <table class="table table-bordered table-striped">
-        <thead class="table-dark">
-            <tr>
-                <th>Tên sự kiện</th>
-                <th>CLB</th>
-                <th>Loại</th>
-                <th>Thời gian</th>
-                <th>Số chỗ</th>
-                <th>Trạng thái</th>
-                <th>Thao tác</th>
-            </tr>
-        </thead>
+    <!-- DANH SÁCH SỰ KIỆN -->
+    <div class="events-list-card">
 
-        <tbody>
-            @foreach (var e in Model.Events)
-            {
-                var canManage =
-                    Model.IsAdmin ||
-                    Model.ManagedClubIds.Contains(e.ClubId);
+        <div class="events-list-header">
+            <h5>
+                <i class="bi bi-list-ul me-2"></i>
+                Các sự kiện
+            </h5>
 
-                <tr>
-                    <td>@e.Title</td>
-                    <td>@e.Club.Name</td>
-                    <td>@e.Type</td>
-                    <td>@(e.StartAtUtc.AddHours(7).ToString("dd/MM/yyyy HH:mm"))</td>
-                    <td>@e.Capacity</td>
-                    <td>@e.Status</td>
-                    <td>
-                        <a asp-action="Details"
-                           asp-route-id="@e.Id"
-                           class="btn btn-info btn-sm mb-1">
-                            Chi tiết
-                        </a>
-
-                        @* Nút xem lại mã QR nhanh cho Admin / Quản lý CLB *@
-                        @if (canManage && e.Status == EventStatus.Published)
-                        {
-                            <a asp-controller="CheckIn"
-                               asp-action="ViewQr"
-                               asp-route-eventId="@e.Id"
-                               target="_blank"
-                               class="btn btn-outline-dark btn-sm mb-1">
-                                Mã QR
-                            </a>
-                        }
-
-                        @if (canManage &&
-                             (e.Status == EventStatus.Draft ||
-                              e.Status == EventStatus.Published) &&
-                             e.StartAtUtc > DateTime.UtcNow)
-                        {
-                            <a asp-action="Edit"
-                               asp-route-id="@e.Id"
-                               class="btn btn-warning btn-sm mb-1">
-                                Sửa
-                            </a>
-                        }
-
-                        @if (canManage && e.Status == EventStatus.Draft)
-                        {
-                            <form asp-action="Submit"
-                                  asp-route-id="@e.Id"
-                                  method="post"
-                                  class="d-inline">
-                                @Html.AntiForgeryToken()
-                                <button type="submit"
-                                        class="btn btn-primary btn-sm mb-1">
-                                    Gửi duyệt
-                                </button>
-                            </form>
-                        }
-
-                        @if (Model.IsAdmin && e.Status == EventStatus.PendingApproval)
-                        {
-                            <form asp-action="Approve"
-                                  asp-route-id="@e.Id"
-                                  method="post"
-                                  class="d-inline">
-                                @Html.AntiForgeryToken()
-                                <button type="submit"
-                                        class="btn btn-success btn-sm mb-1">
-                                    Duyệt
-                                </button>
-                            </form>
-                        }
-
-                        @if (canManage &&
-                             e.Status == EventStatus.Published &&
-                             e.StartAtUtc > DateTime.UtcNow)
-                        {
-                            <form asp-action="CancelEvent"
-                                  asp-route-id="@e.Id"
-                                  method="post"
-                                  class="d-inline">
-                                @Html.AntiForgeryToken()
-                                <button type="submit"
-                                        class="btn btn-danger btn-sm mb-1"
-                                        onclick="return confirm('Bạn chắc chắn muốn hủy sự kiện này?')">
-                                    Hủy sự kiện
-                                </button>
-                            </form>
-                        }
-                    </td>
-                </tr>
-            }
-        </tbody>
-    </table>
-
-    @if (!Model.Events.Any())
-    {
-        <div class="alert alert-info">
-            Hiện chưa có sự kiện nào.
+            <span class="events-count">
+                @Model.Events.Count sự kiện
+            </span>
         </div>
-    }
+
+        @if (Model.Events.Any())
+        {
+            <div class="table-responsive events-table-responsive">
+
+                <table class="table events-table align-middle">
+
+                    <thead>
+                        <tr>
+                            <th>Tên sự kiện</th>
+                            <th>Câu lạc bộ</th>
+                            <th>Loại</th>
+                            <th>Thời gian</th>
+                            <th>Số chỗ</th>
+                            <th>Trạng thái</th>
+                            <th>Thao tác</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        @foreach (var e in Model.Events)
+                        {
+                            var canManage =
+                                Model.IsAdmin ||
+                                Model.ManagedClubIds.Contains(e.ClubId);
+
+                            var statusLabel = e.Status switch
+                            {
+                                EventStatus.Draft => "Bản nháp",
+                                EventStatus.PendingApproval => "Chờ duyệt",
+                                EventStatus.Published => "Đã công bố",
+                                EventStatus.InProgress => "Đang diễn ra",
+                                EventStatus.Completed => "Đã kết thúc",
+                                EventStatus.Cancelled => "Đã hủy",
+                                _ => e.Status.ToString()
+                            };
+
+                            var statusClass = e.Status switch
+                            {
+                                EventStatus.Draft => "status-draft",
+                                EventStatus.PendingApproval => "status-pending",
+                                EventStatus.Published => "status-published",
+                                EventStatus.InProgress => "status-progress",
+                                EventStatus.Completed => "status-completed",
+                                EventStatus.Cancelled => "status-cancelled",
+                                _ => "status-default"
+                            };
+
+                            <tr>
+
+                                <!-- TÊN SỰ KIỆN -->
+                                <td>
+                                    <div class="event-name">
+                                        @e.Title
+                                    </div>
+                                </td>
+
+                                <!-- CÂU LẠC BỘ -->
+                                <td>
+                                    <span class="event-club">
+                                        @e.Club.Name
+                                    </span>
+                                </td>
+
+                                <!-- LOẠI SỰ KIỆN -->
+                                <td>
+                                    <span class="event-type">
+                                        @e.Type
+                                    </span>
+                                </td>
+
+                                <!-- THỜI GIAN -->
+                                <td>
+                                    <div class="event-date">
+                                        <i class="bi bi-calendar-event"></i>
+                                        <span>
+                                            @(e.StartAtUtc.AddHours(7).ToString("dd/MM/yyyy HH:mm"))
+                                        </span>
+                                    </div>
+                                </td>
+
+                                <!-- SỐ CHỖ -->
+                                <td>
+                                    <span class="event-capacity">
+                                        @e.Capacity
+                                    </span>
+                                </td>
+
+                                <!-- TRẠNG THÁI -->
+                                <td>
+                                    <span class="event-status @statusClass">
+                                        @statusLabel
+                                    </span>
+                                </td>
+
+                                <!-- CÁC THAO TÁC -->
+                                <td>
+                                    <div class="event-actions">
+
+                                        <a asp-action="Details"
+                                           asp-route-id="@e.Id"
+                                           class="btn btn-sm event-action-btn event-action-details">
+                                            <i class="bi bi-eye"></i>
+                                            Chi tiết
+                                        </a>
+
+                                        @* Xem mã QR cho Admin / Quản lý CLB *@
+                                        @if (canManage && e.Status == EventStatus.Published)
+                                        {
+                                            <a asp-controller="CheckIn"
+                                               asp-action="ViewQr"
+                                               asp-route-eventId="@e.Id"
+                                               target="_blank"
+                                               class="btn btn-sm event-action-btn event-action-qr">
+                                                <i class="bi bi-qr-code"></i>
+                                                Mã QR
+                                            </a>
+                                        }
+
+                                        @if (canManage &&
+                                             (e.Status == EventStatus.Draft ||
+                                              e.Status == EventStatus.Published) &&
+                                             e.StartAtUtc > DateTime.UtcNow.AddHours(1))
+                                        {
+                                            <a asp-action="Edit"
+                                               asp-route-id="@e.Id"
+                                               class="btn btn-sm event-action-btn event-action-edit">
+                                                <i class="bi bi-pencil"></i>
+                                                Sửa
+                                            </a>
+                                        }
+
+                                        @if (canManage && e.Status == EventStatus.Draft)
+                                        {
+                                            <form asp-action="Submit"
+                                                  asp-route-id="@e.Id"
+                                                  method="post"
+                                                  class="d-inline">
+
+                                                @Html.AntiForgeryToken()
+
+                                                <button type="submit"
+                                                        class="btn btn-sm event-action-btn event-action-submit">
+                                                    <i class="bi bi-send"></i>
+                                                    Gửi duyệt
+                                                </button>
+
+                                            </form>
+                                        }
+
+                                        @if (Model.IsAdmin && e.Status == EventStatus.PendingApproval)
+                                        {
+                                            <form asp-action="Approve"
+                                                  asp-route-id="@e.Id"
+                                                  method="post"
+                                                  class="d-inline">
+
+                                                @Html.AntiForgeryToken()
+
+                                                <button type="submit"
+                                                        class="btn btn-sm event-action-btn event-action-approve">
+                                                    <i class="bi bi-check-lg"></i>
+                                                    Duyệt
+                                                </button>
+
+                                            </form>
+                                        }
+
+                                        @if (canManage &&
+                                             e.Status == EventStatus.Published &&
+                                             e.StartAtUtc > DateTime.UtcNow)
+                                        {
+                                            <form asp-action="CancelEvent"
+                                                  asp-route-id="@e.Id"
+                                                  method="post"
+                                                  class="d-inline">
+
+                                                @Html.AntiForgeryToken()
+
+                                                <button type="submit"
+                                                        class="btn btn-sm event-action-btn event-action-cancel"
+                                                        onclick="return confirm('Bạn chắc chắn muốn hủy sự kiện này?')">
+                                                    <i class="bi bi-x-circle"></i>
+                                                    Hủy sự kiện
+                                                </button>
+
+                                            </form>
+                                        }
+
+                                    </div>
+                                </td>
+
+                            </tr>
+                        }
+
+                    </tbody>
+
+                </table>
+
+            </div>
+        }
+        else
+        {
+            <div class="events-empty">
+
+                <div class="events-empty-icon">
+                    <i class="bi bi-calendar2-x"></i>
+                </div>
+
+                <h5>Chưa có sự kiện nào</h5>
+
+                <p>
+                    Hiện chưa có sự kiện nào được hiển thị trong danh sách.
+                </p>
+
+            </div>
+        }
+
+    </div>
 
 </div>

@@ -13,4 +13,8 @@ public class EventRegistration
     // Chỉ giữ lại 2 thuộc tính này
     public RegistrationStatus Status { get; set; } = RegistrationStatus.Confirmed;
     public DateTime RegisteredAtUtc { get; set; } = DateTime.UtcNow;
+
+    // Id của sự kiện tương ứng trên Google Calendar của sinh viên (null = chưa đồng bộ).
+    [System.ComponentModel.DataAnnotations.MaxLength(1024)]
+    public string? GoogleCalendarEventId { get; set; }
 }

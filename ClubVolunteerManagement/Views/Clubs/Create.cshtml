@@ -50,6 +50,17 @@
                   class="text-danger"></span>
         </div>
 
+        <div class="mb-3">
+            <label class="form-label fw-semibold">
+                Lĩnh vực / đặc điểm của CLB
+            </label>
+            <div class="form-text mb-2">
+                Dùng để gợi ý CLB và sự kiện cho sinh viên có sở thích phù hợp.
+            </div>
+
+            <partial name="_InterestPicker" model="InterestCatalog.Parse(Model?.Tags)" />
+        </div>
+
         <button type="submit" class="btn btn-success">
             Lưu câu lạc bộ
         </button>

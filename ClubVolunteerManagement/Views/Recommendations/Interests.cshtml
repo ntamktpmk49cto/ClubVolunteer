@@ -1,0 +1,65 @@
+@model ClubVolunteerManagement.ViewModels.InterestFormViewModel
+
+@{
+    ViewData["Title"] = "Sở thích của tôi";
+}
+
+<div class="container py-4" style="max-width: 860px;">
+
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-4">
+
+            @if (Model.IsOnboarding)
+            {
+                <div class="text-center mb-4">
+                    <div style="font-size: 44px;" class="text-primary">
+                        <i class="bi bi-stars"></i>
+                    </div>
+                    <h2 class="fw-bold mb-1">Chào mừng bạn!</h2>
+                    <p class="text-muted mb-0">
+                        Chọn vài sở thích, tính cách và mối quan tâm để hệ thống gợi ý
+                        câu lạc bộ và sự kiện phù hợp với bạn. Bạn có thể đổi lại bất cứ lúc nào.
+                    </p>
+                </div>
+            }
+            else
+            {
+                <h2 class="fw-bold text-primary mb-1">Sở thích của tôi</h2>
+                <p class="text-muted mb-4">
+                    Hệ thống dùng các lựa chọn này để gợi ý câu lạc bộ và sự kiện cho bạn.
+                </p>
+            }
+
+            <form asp-action="Interests" method="post">
+                @Html.AntiForgeryToken()
+
+                <input type="hidden" name="onboarding" value="@Model.IsOnboarding.ToString().ToLower()" />
+                <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+
+                <partial name="_InterestPicker" model="Model.Selected" />
+
+                <div class="d-flex flex-wrap gap-2 justify-content-end mt-3">
+
+                    @if (Model.IsOnboarding)
+                    {
+                        <a href="@(Url.IsLocalUrl(Model.ReturnUrl) ? Model.ReturnUrl : Url.Content("~/"))"
+                           class="btn btn-outline-secondary">
+                            Bỏ qua
+                        </a>
+                    }
+                    else
+                    {
+                        <a asp-action="Index" class="btn btn-outline-secondary">Quay lại</a>
+                    }
+
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-check2-circle me-1"></i>
+                        Lưu và xem gợi ý
+                    </button>
+                </div>
+            </form>
+
+        </div>
+    </div>
+
+</div>

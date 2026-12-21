@@ -180,6 +180,7 @@
 </div>
 
 
+<div class="row">
 <!-- 9. SỐ LƯỢNG -->
 <div class="col-md-6 mb-3">
     <label asp-for="Capacity"
@@ -205,6 +206,7 @@
     </label>
 
     <input asp-for="VolunteerHours"
+           value="@string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0:0.##}", Model.VolunteerHours)"
            type="number"
            min="0"
            max="999.99"

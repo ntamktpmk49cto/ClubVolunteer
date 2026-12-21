@@ -7,6 +7,14 @@ using Microsoft.EntityFrameworkCore;
 using ClubVolunteerManagement.Services;
 
 var builder = WebApplication.CreateBuilder(args);
+
+//System.Diagnostics.Debug.WriteLine("ENV = " + builder.Environment.EnvironmentName);
+//foreach (var p in ((IConfigurationRoot)builder.Configuration).Providers)
+//{
+//    if (p.TryGet("ConnectionStrings:DefaultConnection", out var v))
+//        System.Diagnostics.Debug.WriteLine($"{p} => {v}");
+//}
+
 QuestPDF.Settings.License = LicenseType.Community;
 
 // 1. Cấu hình ASP.NET Core MVC.
@@ -15,6 +23,13 @@ builder.Services.AddScoped<EventRegistrationService>();
 
 // Dịch vụ tạo giấy chứng nhận PDF.
 builder.Services.AddScoped<CertificatePdfService>();
+
+// Dịch vụ gợi ý CLB và sự kiện theo sở thích, lịch sử tham gia và giờ tình nguyện.
+builder.Services.AddScoped<RecommendationService>();
+
+// Đồng bộ sự kiện đã đăng ký lên Google Calendar của sinh viên.
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<GoogleCalendarService>();
 
 builder.Services.AddRazorPages();
 

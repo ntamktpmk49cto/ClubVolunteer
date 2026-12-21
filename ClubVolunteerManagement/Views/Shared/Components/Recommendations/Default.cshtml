@@ -1,0 +1,58 @@
+@model ClubVolunteerManagement.ViewModels.RecommendationPageViewModel
+
+@* Khối gợi ý thu gọn trên bảng tin *@
+
+<style>
+    .rec-card { border-radius: 14px; }
+    .rec-reasons { list-style: none; padding: 0; margin: 0 0 12px; font-size: 12px; color: #168451; }
+    .rec-reasons li { margin-bottom: 3px; }
+</style>
+
+<section class="card border-0 shadow-sm mb-4" style="border-radius: 16px;">
+    <div class="card-body">
+
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+            <h5 class="fw-bold mb-0">
+                <i class="bi bi-stars text-primary me-1"></i>
+                Gợi ý cho bạn
+            </h5>
+
+            <a asp-controller="Recommendations" asp-action="Index" class="btn btn-link btn-sm p-0">
+                Xem tất cả gợi ý <i class="bi bi-arrow-right"></i>
+            </a>
+        </div>
+
+        @if (!Model.HasInterests)
+        {
+            <div class="alert alert-info py-2 small d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <span>Chọn sở thích để nhận gợi ý CLB và sự kiện chính xác hơn.</span>
+                <a asp-controller="Recommendations" asp-action="Interests" class="btn btn-primary btn-sm">Chọn sở thích</a>
+            </div>
+        }
+
+        @if (Model.NeedsHours)
+        {
+            <div class="small text-muted mb-2">
+                Bạn có @Model.TotalHours.ToString("0.##")/@Model.RequiredHours.ToString("0.##") giờ tình nguyện,
+                các hoạt động có giờ tình nguyện được ưu tiên.
+            </div>
+        }
+
+        @if (!Model.Events.Any())
+        {
+            <div class="text-muted small">Hiện chưa có sự kiện mở đăng ký mà bạn chưa tham gia.</div>
+        }
+        else
+        {
+            <div class="row g-3">
+                @foreach (var e in Model.Events)
+                {
+                    <div class="col-md-4">
+                        <partial name="_RecommendedEventCard" model="e" />
+                    </div>
+                }
+            </div>
+        }
+
+    </div>
+</section>

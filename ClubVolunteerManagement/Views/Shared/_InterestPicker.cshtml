@@ -1,0 +1,43 @@
+@model HashSet<string>
+@{
+    // Bộ chọn thẻ dùng chung: trang sở thích của sinh viên và form thêm/sửa CLB.
+    // ViewData["PickerName"]: tên trường gửi lên server (mặc định "tags").
+    string fieldName = ViewData["PickerName"] as string ?? "tags";
+    var selected = Model ?? new HashSet<string>();
+}
+
+<style>
+    .interest-group { margin-bottom: 18px; }
+    .interest-group h6 { font-weight: 700; margin-bottom: 2px; }
+    .interest-group p { color: #8792a5; font-size: 12px; margin-bottom: 10px; }
+    .interest-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .interest-chips .btn { border-radius: 20px; font-size: 13px; padding: 6px 14px; }
+    .interest-chips .btn-check:checked + .btn { background: #4f5eea; border-color: #4f5eea; color: #fff; }
+</style>
+
+@foreach (var group in InterestCatalog.Groups)
+{
+    <div class="interest-group">
+        <h6>@group.Title</h6>
+        <p>@group.Description</p>
+
+        <div class="interest-chips">
+            @foreach (var tag in group.Tags)
+            {
+                var id = $"{fieldName}-{tag.Key}";
+
+                <input type="checkbox"
+                       class="btn-check"
+                       name="@fieldName"
+                       id="@id"
+                       value="@tag.Key"
+                       autocomplete="off"
+                       checked="@selected.Contains(tag.Key)" />
+
+                <label class="btn btn-outline-secondary" for="@id">
+                    <i class="bi @tag.Icon me-1"></i>@tag.Label
+                </label>
+            }
+        </div>
+    </div>
+}

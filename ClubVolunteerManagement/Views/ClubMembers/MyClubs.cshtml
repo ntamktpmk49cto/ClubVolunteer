@@ -3,106 +3,785 @@
 
 @{
     ViewData["Title"] = "CLB của tôi";
+
+    int totalClubs = Model.Count;
+    int approvedCount = Model.Count(x => x.Status == ClubMemberStatus.Approved);
+    int pendingCount = Model.Count(x => x.Status == ClubMemberStatus.Pending);
+    int rejectedCount = Model.Count(x => x.Status == ClubMemberStatus.Rejected);
+
+    bool isAdmin = User.IsInRole("Admin");
 }
 
-<div class="container mt-4">
+<style>
+    .myclubs-page {
+        padding: 10px 0 30px;
+    }
 
-    <h2>CLB của tôi</h2>
+    .myclubs-hero {
+        position: relative;
+        overflow: hidden;
+        padding: 30px 34px;
+        margin-bottom: 25px;
+        border-radius: 18px;
+        background: linear-gradient( 115deg, #3455c8 0%, #526de0 53%, #7950d9 100% );
+        color: #fff;
+        box-shadow: 0 10px 28px rgba(65, 83, 190, .19);
+    }
 
+        .myclubs-hero::before {
+            content: "";
+            position: absolute;
+            width: 240px;
+            height: 240px;
+            border-radius: 50%;
+            background: rgba(255,255,255,.07);
+            right: -45px;
+            top: -125px;
+        }
+
+        .myclubs-hero::after {
+            content: "";
+            position: absolute;
+            width: 155px;
+            height: 155px;
+            border-radius: 50%;
+            border: 1px solid rgba(255,255,255,.13);
+            right: 100px;
+            bottom: -105px;
+        }
+
+    .myclubs-hero-content {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 20px;
+    }
+
+    .myclubs-hero h2 {
+        color: #fff;
+        font-size: 27px;
+        font-weight: 750;
+        margin-bottom: 8px;
+    }
+
+    .myclubs-hero p {
+        color: rgba(255,255,255,.83);
+        font-size: 13px;
+        margin: 0;
+        max-width: 620px;
+        line-height: 1.7;
+    }
+
+    .myclubs-hero-icon {
+        width: 75px;
+        height: 75px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        font-size: 36px;
+        color: #fff;
+        background: rgba(255,255,255,.15);
+        border: 1px solid rgba(255,255,255,.23);
+        border-radius: 20px;
+        backdrop-filter: blur(5px);
+    }
+
+    .myclubs-stat-card {
+        height: 100%;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 18px;
+        background: #fff;
+        border: 1px solid #e8edf5;
+        border-radius: 13px;
+        box-shadow: 0 3px 13px rgba(40,55,90,.045);
+        transition: transform .2s ease, box-shadow .2s ease;
+    }
+
+        .myclubs-stat-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(40,55,90,.09);
+        }
+
+    .myclubs-stat-icon {
+        width: 45px;
+        height: 45px;
+        flex-shrink: 0;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        border-radius: 12px;
+        font-size: 19px;
+    }
+
+        .myclubs-stat-icon.total {
+            color: #4263eb;
+            background: #edf2ff;
+        }
+
+        .myclubs-stat-icon.approved {
+            color: #168451;
+            background: #e9f8ef;
+        }
+
+        .myclubs-stat-icon.pending {
+            color: #c18a20;
+            background: #fff6df;
+        }
+
+        .myclubs-stat-icon.rejected {
+            color: #dc4b59;
+            background: #fff0f1;
+        }
+
+    .myclubs-stat-info small {
+        display: block;
+        color: #8792a5;
+        font-size: 11px;
+        font-weight: 600;
+        margin-bottom: 4px;
+    }
+
+    .myclubs-stat-info strong {
+        display: block;
+        color: #283650;
+        font-size: 23px;
+        line-height: 1.1;
+        font-weight: 750;
+    }
+
+    .myclubs-section-heading {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        margin: 30px 0 17px;
+    }
+
+        .myclubs-section-heading h5 {
+            font-size: 17px;
+            font-weight: 750;
+            margin: 0;
+            color: #29364d;
+        }
+
+        .myclubs-section-heading p {
+            color: #8792a5;
+            font-size: 12px;
+            margin: 5px 0 0;
+        }
+
+    .myclub-card {
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        background: #fff;
+        border: 1px solid #e7ebf3;
+        border-radius: 14px;
+        box-shadow: 0 3px 13px rgba(40,55,90,.045);
+        transition: transform .22s ease, box-shadow .22s ease;
+    }
+
+        .myclub-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 26px rgba(40,55,90,.10);
+        }
+
+    .myclub-card-top {
+        height: 5px;
+        background: linear-gradient(90deg, #4263eb, #7950f2);
+    }
+
+        .myclub-card-top.status-pending {
+            background: linear-gradient(90deg, #e0a52e, #f0c86e);
+        }
+
+        .myclub-card-top.status-rejected {
+            background: linear-gradient(90deg, #dc5360, #ed8992);
+        }
+
+    .myclub-card-body {
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+    }
+
+    .myclub-card-heading {
+        display: flex;
+        align-items: flex-start;
+        gap: 13px;
+        margin-bottom: 15px;
+    }
+
+    .myclub-logo {
+        width: 52px;
+        height: 52px;
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 13px;
+        border: 1px solid #e6eaff;
+        background: linear-gradient(135deg,#edf2ff,#eeeaff);
+        color: #536de0;
+        font-size: 23px;
+    }
+
+        .myclub-logo img {
+            width: 100%;
+            height: 100%;
+            border-radius: 12px;
+            object-fit: cover;
+        }
+
+    .myclub-name {
+        color: #283650;
+        font-size: 16px;
+        font-weight: 750;
+        line-height: 1.45;
+        margin: 1px 0 5px;
+        overflow-wrap: anywhere;
+    }
+
+    .myclub-code {
+        color: #94a0b2;
+        font-size: 11px;
+    }
+
+    .myclub-description {
+        min-height: 54px;
+        color: #778398;
+        font-size: 12px;
+        line-height: 1.7;
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        margin-bottom: 16px;
+    }
+
+    .myclub-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 12px 0;
+        margin-top: auto;
+        border-top: 1px solid #edf0f5;
+        border-bottom: 1px solid #edf0f5;
+    }
+
+    .myclub-status {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 9px;
+        border-radius: 6px;
+        font-size: 11px;
+        font-weight: 700;
+    }
+
+        .myclub-status.approved {
+            color: #168451;
+            background: #e9f8ef;
+        }
+
+        .myclub-status.pending {
+            color: #a87513;
+            background: #fff6df;
+        }
+
+        .myclub-status.rejected {
+            color: #c53f4c;
+            background: #fff0f1;
+        }
+
+    .myclub-role {
+        display: inline-flex;
+        align-items: center;
+        padding: 6px 9px;
+        border-radius: 6px;
+        background: #edf2ff;
+        color: #4263eb;
+        font-size: 11px;
+        font-weight: 650;
+    }
+
+    .myclub-joined {
+        color: #8994a7;
+        font-size: 11px;
+        margin-top: 12px;
+    }
+
+    .myclub-card-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 7px;
+        margin-top: 15px;
+    }
+
+        .myclub-card-actions .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            font-size: 11px;
+            font-weight: 650;
+            padding: 7px 10px;
+            border-radius: 7px;
+        }
+
+    .myclub-manage-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 10px;
+        padding-top: 12px;
+        border-top: 1px dashed #e5eaf2;
+    }
+
+        .myclub-manage-actions .btn {
+            font-size: 10px;
+            padding: 6px 8px;
+        }
+
+    .myclubs-empty {
+        padding: 55px 20px;
+        text-align: center;
+        background: #fff;
+        border: 1px dashed #d9e0ed;
+        border-radius: 15px;
+    }
+
+    .myclubs-empty-icon {
+        width: 68px;
+        height: 68px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        margin: 0 auto 17px;
+        border-radius: 20px;
+        background: #edf2ff;
+        color: #536de0;
+        font-size: 30px;
+    }
+
+    .myclubs-empty h5 {
+        color: #29364d;
+        font-size: 17px;
+        font-weight: 750;
+        margin-bottom: 8px;
+    }
+
+    .myclubs-empty p {
+        color: #8792a5;
+        font-size: 13px;
+        margin-bottom: 20px;
+    }
+
+    @@media (max-width: 767.98px) {
+        .myclubs-hero {
+            padding: 23px 20px;
+        }
+
+            .myclubs-hero h2 {
+                font-size: 22px;
+            }
+
+        .myclubs-hero-icon {
+            width: 54px;
+            height: 54px;
+            font-size: 25px;
+            border-radius: 15px;
+        }
+    }
+</style>
+
+<div class="myclubs-page">
+
+    <!-- BANNER -->
+    <section class="myclubs-hero">
+
+        <div class="myclubs-hero-content">
+
+            <div>
+                <div class="small fw-semibold mb-2"
+                     style="color:rgba(255,255,255,.75); letter-spacing:1px;">
+
+                    KHÔNG GIAN CÁ NHÂN
+                </div>
+
+                <h2>CLB của tôi</h2>
+
+                <p>
+                    Theo dõi các câu lạc bộ bạn đã tham gia,
+                    quản lý tư cách thành viên và truy cập nhanh
+                    những hoạt động của câu lạc bộ.
+                </p>
+            </div>
+
+            <div class="myclubs-hero-icon">
+                <i class="bi bi-people-fill"></i>
+            </div>
+
+        </div>
+
+    </section>
+
+    <!-- THÔNG BÁO -->
     @if (TempData["Success"] != null)
     {
-        <div class="alert alert-success">
+        <div class="alert alert-success d-flex align-items-center gap-2">
+            <i class="bi bi-check-circle-fill"></i>
             @TempData["Success"]
         </div>
     }
 
     @if (TempData["Error"] != null)
     {
-        <div class="alert alert-danger">
+        <div class="alert alert-danger d-flex align-items-center gap-2">
+            <i class="bi bi-exclamation-circle-fill"></i>
             @TempData["Error"]
         </div>
     }
 
+    <!-- THỐNG KÊ -->
+    <div class="row g-3">
 
-    <p class="text-muted">
-        Danh sách câu lạc bộ bạn đã gửi yêu cầu tham gia.
-    </p>
+        <div class="col-6 col-lg-3">
+            <div class="myclubs-stat-card">
+                <div class="myclubs-stat-icon total">
+                    <i class="bi bi-people"></i>
+                </div>
 
-    @if (!Model.Any())
-    {
-        <div class="alert alert-info">
-            Bạn chưa tham gia câu lạc bộ nào.
+                <div class="myclubs-stat-info">
+                    <small>Tổng câu lạc bộ</small>
+                    <strong>@totalClubs</strong>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-lg-3">
+            <div class="myclubs-stat-card">
+                <div class="myclubs-stat-icon approved">
+                    <i class="bi bi-patch-check"></i>
+                </div>
+
+                <div class="myclubs-stat-info">
+                    <small>Đã tham gia</small>
+                    <strong>@approvedCount</strong>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-lg-3">
+            <div class="myclubs-stat-card">
+                <div class="myclubs-stat-icon pending">
+                    <i class="bi bi-hourglass-split"></i>
+                </div>
+
+                <div class="myclubs-stat-info">
+                    <small>Chờ duyệt</small>
+                    <strong>@pendingCount</strong>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-6 col-lg-3">
+            <div class="myclubs-stat-card">
+                <div class="myclubs-stat-icon rejected">
+                    <i class="bi bi-x-circle"></i>
+                </div>
+
+                <div class="myclubs-stat-info">
+                    <small>Bị từ chối</small>
+                    <strong>@rejectedCount</strong>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- DANH SÁCH CLB -->
+    <div class="myclubs-section-heading">
+
+        <div>
+            <h5>
+                <i class="bi bi-grid me-2 text-primary"></i>
+                Danh sách câu lạc bộ
+            </h5>
+
+            <p>
+                Các câu lạc bộ bạn đã gửi yêu cầu tham gia.
+            </p>
         </div>
 
         <a asp-controller="Clubs"
            asp-action="Index"
-           class="btn btn-primary">
+           class="btn btn-outline-primary btn-sm">
+
+            <i class="bi bi-compass me-1"></i>
             Khám phá CLB
         </a>
+
+    </div>
+
+    @if (!Model.Any())
+    {
+        <!-- CHƯA CÓ CLB -->
+        <div class="myclubs-empty">
+
+            <div class="myclubs-empty-icon">
+                <i class="bi bi-people"></i>
+            </div>
+
+            <h5>Bạn chưa tham gia câu lạc bộ nào</h5>
+
+            <p>
+                Hãy khám phá các câu lạc bộ để tìm kiếm môi trường
+                phù hợp với sở thích và hoạt động của bạn.
+            </p>
+
+            <a asp-controller="Clubs"
+               asp-action="Index"
+               class="btn btn-primary">
+
+                <i class="bi bi-search me-1"></i>
+                Khám phá câu lạc bộ
+            </a>
+
+        </div>
     }
     else
     {
-        <div class="row">
+        <div class="row g-4">
 
             @foreach (var item in Model)
             {
-                <div class="col-md-6 mb-3">
+                var canManageClub =
+                    isAdmin ||
+                    (item.Status == ClubMemberStatus.Approved &&
+                     item.Role == ClubRole.Manager);
 
-                    <div class="card h-100 shadow-sm">
+                var statusLabel = item.Status switch
+                {
+                    ClubMemberStatus.Pending => "Đang chờ duyệt",
+                    ClubMemberStatus.Approved => "Đã tham gia",
+                    ClubMemberStatus.Rejected => "Yêu cầu bị từ chối",
+                    _ => item.Status.ToString()
+                };
 
-                        <div class="card-body">
+                var statusClass = item.Status switch
+                {
+                    ClubMemberStatus.Pending => "pending",
+                    ClubMemberStatus.Approved => "approved",
+                    ClubMemberStatus.Rejected => "rejected",
+                    _ => "pending"
+                };
 
-                            <h5 class="card-title">
-                                @item.Club.Name
-                            </h5>
+                var topClass = item.Status switch
+                {
+                    ClubMemberStatus.Pending => "status-pending",
+                    ClubMemberStatus.Rejected => "status-rejected",
+                    _ => ""
+                };
 
-                            <p class="card-text">
-                                @item.Club.Description
+                var roleLabel =
+                    item.Role == ClubRole.Manager
+                        ? "Ban chủ nhiệm"
+                        : "Thành viên";
+
+                <div class="col-md-6 col-xl-4">
+
+                    <div class="myclub-card">
+
+                        <div class="myclub-card-top @topClass"></div>
+
+                        <div class="myclub-card-body">
+
+                            <!-- LOGO VÀ TÊN CLB -->
+                            <div class="myclub-card-heading">
+
+                                <div class="myclub-logo">
+
+                                    @if (!string.IsNullOrWhiteSpace(item.Club?.LogoUrl))
+                                    {
+                                        <img src="@item.Club.LogoUrl"
+                                             alt="Logo @item.Club.Name" />
+                                    }
+                                    else
+                                    {
+                                        <i class="bi bi-people-fill"></i>
+                                    }
+
+                                </div>
+
+                                <div class="flex-grow-1">
+
+                                    <h5 class="myclub-name">
+                                        @item.Club.Name
+                                    </h5>
+
+                                    <div class="myclub-code">
+                                        Mã câu lạc bộ: #@item.ClubId
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                            <!-- MÔ TẢ -->
+                            <p class="myclub-description">
+                                @(string.IsNullOrWhiteSpace(item.Club.Description)
+                                    ? "Câu lạc bộ chưa cập nhật phần giới thiệu."
+                                    : item.Club.Description)
                             </p>
 
-                            <p>
-                                <strong>Trạng thái:</strong>
+                            <!-- TRẠNG THÁI VÀ VAI TRÒ -->
+                            <div class="myclub-meta">
 
-                                @if (item.Status == ClubMemberStatus.Pending)
+                                <span class="myclub-status @statusClass">
+
+                                    @if (item.Status == ClubMemberStatus.Approved)
+                                    {
+                                        <i class="bi bi-check-circle-fill"></i>
+                                    }
+                                    else if (item.Status == ClubMemberStatus.Pending)
+                                    {
+                                        <i class="bi bi-clock-fill"></i>
+                                    }
+                                    else
+                                    {
+                                        <i class="bi bi-x-circle-fill"></i>
+                                    }
+
+                                    @statusLabel
+
+                                </span>
+
+                                @if (item.Status == ClubMemberStatus.Approved)
                                 {
-                                    <span class="badge bg-warning text-dark">
-                                        Chờ duyệt
+                                    <span class="myclub-role">
+                                        <i class="bi bi-person-badge me-1"></i>
+                                        @roleLabel
                                     </span>
                                 }
-                                else if (item.Status == ClubMemberStatus.Approved)
+
+                            </div>
+
+                            <!-- NGÀY GỬI YÊU CẦU / THAM GIA -->
+                            <div class="myclub-joined">
+
+                                <i class="bi bi-calendar3 me-1"></i>
+
+                                @if (item.Status == ClubMemberStatus.Approved)
                                 {
-                                    <span class="badge bg-success">
-                                        Đã tham gia
+                                    <span>
+                                        Tham gia:
+                                        @item.JoinedAtUtc.AddHours(7).ToString("dd/MM/yyyy")
                                     </span>
                                 }
                                 else
                                 {
-                                    <span class="badge bg-danger">
-                                        Bị từ chối
+                                    <span>
+                                        Gửi yêu cầu:
+                                        @item.JoinedAtUtc.AddHours(7).ToString("dd/MM/yyyy")
                                     </span>
                                 }
-                        </p>
 
-                        <p>
-                            <strong>Vai trò:</strong>
+                            </div>
 
-                            @(item.Role == ClubRole.Manager
-                                                    ? "Ban chủ nhiệm"
-                                                    : "Thành viên")
-                    </p>
+                            <!-- THAO TÁC CƠ BẢN -->
+                            <div class="myclub-card-actions">
 
-                            <a asp-controller="Clubs"
-                               asp-action="Details"
-                               asp-route-id="@item.ClubId"
-                               class="btn btn-outline-primary">
-                                Xem chi tiết
-                            </a>
+                                <a asp-controller="Clubs"
+                                   asp-action="Details"
+                                   asp-route-id="@item.ClubId"
+                                   class="btn btn-primary">
+
+                                    <i class="bi bi-eye"></i>
+
+                                    @if (item.Status == ClubMemberStatus.Pending)
+                                    {
+                                        <span>Xem yêu cầu</span>
+                                    }
+                                    else if (item.Status == ClubMemberStatus.Rejected)
+                                    {
+                                        <span>Gửi lại yêu cầu</span>
+                                    }
+                                    else
+                                    {
+                                        <span>Chi tiết CLB</span>
+                                    }
+
+                                </a>
+
+                            </div>
+
+                            <!-- THAO TÁC QUẢN LÝ DÀNH CHO ADMIN / BAN CHỦ NHIỆM -->
+                            @if (canManageClub)
+                            {
+                                <div class="myclub-manage-actions">
+
+                                    <a asp-controller="ClubMembers"
+                                       asp-action="Pending"
+                                       asp-route-clubId="@item.ClubId"
+                                       class="btn btn-outline-primary">
+
+                                        <i class="bi bi-person-check"></i>
+                                        Duyệt thành viên
+                                    </a>
+
+                                    <a asp-controller="ClubMembers"
+                                       asp-action="Members"
+                                       asp-route-clubId="@item.ClubId"
+                                       class="btn btn-outline-primary">
+
+                                        <i class="bi bi-people"></i>
+                                        Thành viên
+                                    </a>
+
+                                    <a asp-controller="ClubMembers"
+                                       asp-action="Stats"
+                                       asp-route-clubId="@item.ClubId"
+                                       class="btn btn-outline-success">
+
+                                        <i class="bi bi-bar-chart"></i>
+                                        Thống kê
+                                    </a>
+
+                                    <a asp-controller="ClubMembers"
+                                       asp-action="ExportMembersExcel"
+                                       asp-route-clubId="@item.ClubId"
+                                       class="btn btn-outline-success">
+
+                                        <i class="bi bi-file-earmark-excel"></i>
+                                        Xuất Excel
+                                    </a>
+
+                                    <a asp-controller="Certificates"
+                                       asp-action="ClubRequests"
+                                       asp-route-clubId="@item.ClubId"
+                                       class="btn btn-outline-warning">
+
+                                        <i class="bi bi-award"></i>
+                                        Xác nhận chứng nhận
+                                    </a>
+
+                                </div>
+                            }
 
                         </div>
+
                     </div>
 
                 </div>
-                }
+            }
 
         </div>
     }

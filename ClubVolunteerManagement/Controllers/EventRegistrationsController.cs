@@ -14,15 +14,18 @@ public class EventRegistrationsController : Controller
     private readonly EventRegistrationService _service;
     private readonly UserManager<ApplicationUser> _users;
     private readonly ApplicationDbContext _db;
+    private readonly GoogleCalendarService _calendar;
 
     public EventRegistrationsController(
         EventRegistrationService service,
         UserManager<ApplicationUser> users,
-        ApplicationDbContext db)
+        ApplicationDbContext db,
+        GoogleCalendarService calendar)
     {
         _service = service;
         _users = users;
         _db = db;
+        _calendar = calendar;
     }
 
     // POST: /EventRegistrations/Register
@@ -113,6 +116,9 @@ public class EventRegistrationsController : Controller
         await _db.SaveChangesAsync();
         await transaction.CommitAsync();
 
+        // Tự thêm sự kiện vào Google Calendar nếu sinh viên đã kết nối.
+        await _calendar.SyncRegistrationAsync(eventId, userId);
+
         if (targetStatus == RegistrationStatus.Confirmed)
         {
             TempData["Success"] = "Đăng ký tham gia sự kiện thành công!";
@@ -149,6 +155,9 @@ public class EventRegistrationsController : Controller
         reg.Status = RegistrationStatus.Cancelled;
         await _db.SaveChangesAsync();
 
+        // Người được nâng từ danh sách chờ lên (nếu có) để cập nhật lịch Google của họ.
+        string? promotedUserId = null;
+
         // Nếu người hủy thuộc danh sách chính thức, tự động nâng hạng người đăng ký chờ sớm nhất
         if (wasConfirmed)
         {
@@ -161,10 +170,18 @@ public class EventRegistrationsController : Controller
             {
                 oldestWaitlisted.Status = RegistrationStatus.Confirmed;
                 await _db.SaveChangesAsync();
+
+                promotedUserId = oldestWaitlisted.UserId;
             }
         }
 
         await transaction.CommitAsync();
+
+        // Gỡ sự kiện khỏi Google Calendar của người hủy; cập nhật lịch người được nâng hạng.
+        await _calendar.SyncRegistrationAsync(eventId, userId);
+
+        if (promotedUserId != null)
+            await _calendar.SyncRegistrationAsync(eventId, promotedUserId);
 
         TempData["Success"] = "Hủy đăng ký thành công!";
         return RedirectToAction("Details", "Events", new { id = eventId });
@@ -184,6 +201,28 @@ public class EventRegistrationsController : Controller
             .Where(x => x.UserId == userId)
             .OrderByDescending(x => x.Event.StartAtUtc)
             .ToListAsync();
+
+        var nowUtc = DateTime.UtcNow;
+
+        foreach (var item in registrations)
+        {
+            if (item.Event.Status == EventStatus.Published ||
+                item.Event.Status == EventStatus.InProgress)
+            {
+                if (nowUtc > item.Event.EndAtUtc)
+                {
+                    item.Event.Status = EventStatus.Completed;
+                }
+                else if (nowUtc >= item.Event.StartAtUtc)
+                {
+                    item.Event.Status = EventStatus.InProgress;
+                }
+                else
+                {
+                    item.Event.Status = EventStatus.Published;
+                }
+            }
+        }
 
         // Tính tổng giờ tình nguyện từ các sự kiện tình nguyện đã xác nhận tham gia và đã hoàn thành
         var completedVolunteerRegs = registrations
